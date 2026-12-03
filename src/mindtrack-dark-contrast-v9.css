@@ -1,0 +1,244 @@
+/* MindTrack V9 — additive dark-mode contrast repair.
+   Imported AFTER theme.css. Only active when html[data-theme="dark"].
+   Pairs backgrounds AND text; avoid recoloring all buttons or semantic alerts.
+   Applied to Student, Counselor, Teaching, Non-teaching, and Super Admin.
+*/
+:root[data-theme="dark"] {
+  --mt9-surface: #192b43;
+  --mt9-surface-raised: #213753;
+  --mt9-input: #112640;
+  --mt9-border: #6282a7;
+  --mt9-text: #eff7ff;
+  --mt9-muted: #d2e5fb;
+  --mt9-blue: #a6dfff;
+  --mt9-focus: #ffdf70;
+}
+
+/* Transfer page was rendering white panels with nearly white text. */
+:root[data-theme="dark"] .mt-transfers {
+  --mt-transfer-ink: var(--mt9-text);
+  --mt-transfer-muted: var(--mt9-muted);
+  --mt-transfer-blue: var(--mt9-blue);
+  --mt-transfer-border: var(--mt9-border);
+  color: var(--mt9-text);
+}
+:root[data-theme="dark"] .mt-transfers :is(
+  .mt-transfer-card, .mt-transfer-request-item, .mt-transfer-selection,
+  .mt-transfer-empty, .mt-transfer-tab-panel
+) {
+  background: var(--mt9-surface) !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .mt-transfers :is(
+  .mt-transfer-section-head h2, .mt-transfer-section-head p,
+  .mt-transfer-eyebrow, .mt-transfer-field label, .mt-transfer-field small,
+  .mt-transfer-request-info p, .mt-transfer-request-info p strong,
+  .mt-transfer-request-top h3, .mt-transfer-empty p, .mt-transfer-empty strong,
+  .mt-transfer-loading, .mt-transfer-request-info strong
+) {
+  color: var(--mt9-text) !important;
+  -webkit-text-fill-color: var(--mt9-text) !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-tab {
+  color: var(--mt9-muted) !important;
+  background-color: #233b59 !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-tab.is-active {
+  color: #fff !important;
+  background-color: #2858a6 !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-tab span {
+  background: #345376 !important;
+  color: #f3f9ff !important;
+}
+:root[data-theme="dark"] .mt-transfers :is(.mt-transfer-collapse, .mt-transfer-decline) {
+  background: #264361 !important;
+  color: #fff !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .mt-transfers :is(.mt-transfer-field select, .mt-transfer-field textarea) {
+  background: var(--mt9-input) !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+/* Keep semantically pale alerts, statistics, and badges DARK-text-on-PALE.
+   Their existing intended colors remain meaningful. */
+:root[data-theme="dark"] .mt-transfers .mt-transfer-stat:nth-child(1) :is(span, strong) {
+  color: #183c79 !important;
+  -webkit-text-fill-color: #183c79 !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-stat:nth-child(2) :is(span, strong) {
+  color: #5b4008 !important;
+  -webkit-text-fill-color: #5b4008 !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-stat:nth-child(3) :is(span, strong) {
+  color: #145c40 !important;
+  -webkit-text-fill-color: #145c40 !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-status-approved { color: #145c40 !important; }
+:root[data-theme="dark"] .mt-transfers .mt-transfer-status-pending { color: #6c4800 !important; }
+:root[data-theme="dark"] .mt-transfers .mt-transfer-approval-note {
+  background: #dceafa !important;
+  color: #17365c !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-approval-note :is(span, p, strong, svg) {
+  color: #17365c !important;
+  -webkit-text-fill-color: #17365c !important;
+}
+
+/* Counselor Schedule: calendar shell, heading, weekdays, blank cells,
+   day numbers and labels. Do not enable disabled dates. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .mindtrack-calendar-shell, .mindtrack-calendar-board,
+  .mindtrack-calendar-shell .mindtrack-calendar-heading,
+  .mindtrack-calendar-legend, .mindtrack-calendar-blank,
+  .mindtrack-schedule-stat, .mindtrack-schedule-empty
+) {
+  background: var(--mt9-surface) !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .mindtrack-calendar-heading h3, .mindtrack-calendar-heading p,
+  .mindtrack-calendar-eyebrow, .mindtrack-calendar-controls strong,
+  .mindtrack-schedule-stat span, .mindtrack-schedule-stat strong,
+  .mindtrack-schedule-section-heading h3, .mindtrack-schedule-section-heading p,
+  .mindtrack-calendar-legend, .mindtrack-schedule-empty
+) {
+  color: var(--mt9-text) !important;
+  -webkit-text-fill-color: var(--mt9-text) !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-weekday {
+  background: #294666 !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day:not(.selected):not(:disabled):not(.unavailable) {
+  background: #223955 !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day.selected:not(:disabled) {
+  background: #2459a6 !important;
+  color: white !important;
+  border-color: #9dcafc !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day:is(:disabled, .unavailable) {
+  background: #2d3a4e !important;
+  border-color: #65758b !important;
+  color: #cdd9e9 !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-date-number {
+  color: #f4faff !important;
+  -webkit-text-fill-color: #f4faff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day.today .mindtrack-calendar-date-number {
+  background: #c7e7ff !important;
+  color: #173b73 !important;
+  -webkit-text-fill-color: #173b73 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day-content :is(small, .mindtrack-calendar-available-label) {
+  background: #29496a !important;
+  color: #eaf6ff !important;
+  -webkit-text-fill-color: #eaf6ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-shell :is(
+  .mindtrack-calendar-unavailable-label, .mindtrack-calendar-holiday-name
+) {
+  color: #ffbdc8 !important;
+  -webkit-text-fill-color: #ffbdc8 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-schedule-tabs button:not(.active) {
+  color: #d7e8fd !important;
+  -webkit-text-fill-color: #d7e8fd !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-schedule-tabs button.active {
+  color: #b1e1ff !important;
+  border-bottom-color: #b1e1ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-schedule-section-heading > span {
+  background: #29496a !important;
+  color: #fff !important;
+}
+
+/* Remaining cross-role light/dark mismatches (profile, assessment, monitoring,
+   walk-in counseling, referrals, dashboard, forms and history). */
+:root[data-theme="dark"] .app-shell .content :is(
+  .student-vacant-day, .assessment-page-step,
+  .assessment-page-review-item, .assessment-answer-review-card,
+  .assessment-answer-item, .assessment-profile-history-card,
+  .assessment-history-item, .counseling-request-user-card,
+  .profile-form-panel, .profile-summary-card, .profile-filter-panel,
+  .readonly-profile-item, .profile-result-count,
+  .profile-schedule-card, .profile-history-card,
+  .counseling-request-list-card, .mindtrack-history-screen-request,
+  .inventory-detail-grid > div
+) {
+  background: var(--mt9-surface) !important;
+  color: var(--mt9-text) !important;
+  border-color: var(--mt9-border) !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .student-vacant-day, .assessment-page-step, .assessment-page-review-item,
+  .assessment-answer-item, .assessment-profile-history-card,
+  .profile-result-count, .readonly-profile-item,
+  .counseling-request-user-card, .counseling-request-list-card
+) :is(p, span, strong, b, small, label, legend, summary, dt, dd):not(:where(
+  .status, .status *, .badge, .badge *, .severity, .severity *,
+  .priority, .priority *, button, button *, .assessment-page-step-number
+)) {
+  color: var(--mt9-text) !important;
+  -webkit-text-fill-color: var(--mt9-text) !important;
+}
+:root[data-theme="dark"] .app-shell .content .student-vacant-day summary small {
+  color: var(--mt9-muted) !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea) {
+  accent-color: #7fbef7;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .mindtrack-history-screen, .review-request-modal, .user-profile-modal,
+  .inventory-modal, .mindtrack-save-modal
+) :is(button, a):focus-visible,
+:root[data-theme="dark"] .app-shell .content :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--mt9-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* Pale pills retain their pale fill and get the darker foreground they need.
+   Avoid blanket 'all buttons' rules: they break status, danger and outline UI. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .severity-mild, .severity-moderate, .status-success, .status-warning,
+  .status-pending, .status-info
+) {
+  color: #173b59 !important;
+  -webkit-text-fill-color: #173b59 !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .assessment-page-review-item, .assessment-page-step
+).current :is(.assessment-page-step-number, span) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* Text inside explicit light notice boxes stays dark-on-light. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .mt-transfer-approval-note, .assessment-confidentiality-note,
+  .registration-approval-note, .profile-approval-notice
+) {
+  color: #173b59 !important;
+}
+
+@media print {
+  :root[data-theme="dark"] .app-shell .content :is(
+    .mt-transfer-card, .mindtrack-calendar-shell, .mindtrack-calendar-board,
+    .mindtrack-calendar-day, .profile-form-panel, .assessment-history-item
+  ) {
+    background: white !important;
+    color: #111827 !important;
+  }
+}

@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "base": "MindTrack All Revisions Consolidated Staging PATCH v4 installed",
+  "modified": [
+    {
+      "path": "index.html",
+      "beforeSha256": "7637b06ef767d55e749617dbaaea84b4dfec9940d72bcd92a8f8df1d748ec1b0",
+      "afterSha256": "76955dd71caffb8509549b56c9c07e8df308cf4edca645d4d0e03e81440b9e57",
+      "changes": [
+        {
+          "from": 13,
+          "to": 13,
+          "lines": [
+            "    <!-- Apply saved theme before React paints: prevents low-contrast flashes. -->",
+            "    <script>",
+            "      try {",
+            "        const theme = localStorage.getItem('mindtrack-theme');",
+            "        if (theme === 'dark' || theme === 'light') {",
+            "          document.documentElement.dataset.theme = theme;",
+            "          document.documentElement.style.colorScheme = theme;",
+            "        }",
+            "      } catch (_) { /* Private browsing/storage restrictions are okay. */ }",
+            "    </script>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "public/sw.js",
+      "beforeSha256": "d91f8ddd512e96023e05073fa25d1d4b791ac5585b66d944d9746af7fcecedba",
+      "afterSha256": "98205e90758071e8320d509cad5e8ca0c17e43dacc9ebc9b90738dcb1b341d8e",
+      "changes": [
+        {
+          "from": 0,
+          "to": 2,
+          "lines": [
+            "const SHELL_CACHE = \"mindtrack-mysql-pwa-shell-v3\";",
+            "const RUNTIME_CACHE = \"mindtrack-mysql-pwa-runtime-v3\";"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": "40bdf7efc76ad0cb6fb057306f2cb34b9a278ee4d2f1b45ef364ded0a742876b",
+      "afterSha256": "423b375eb701a0732f50f9b457b41663f275ab5d086fb40c1762b132cf1e7698",
+      "changes": [
+        {
+          "from": 13,
+          "to": 13,
+          "lines": [
+            "import { readScreenId, screenRouteWithParams } from \"./utils/screenDeepLink.mjs\";"
+          ]
+        },
+        {
+          "from": 9370,
+          "to": 9370,
+          "lines": [
+            "  const profileIdFromUrl = readScreenId(location.search, 'profile');",
+            "  const closeProfile = () => {",
+            "    setSelected(null);",
+            "    navigate(screenRouteWithParams(location, { profile: null }), { replace: true, state: null });",
+            "  };"
+          ]
+        },
+        {
+          "from": 9449,
+          "to": 9457,
+          "lines": [
+            "    const id = requestedStudentProfileId || profileIdFromUrl;",
+            "    if (!id || loadingUsers || usersError || String(selected?.id) === String(id)) return;",
+            "    // Restore only a profile returned by the role-filtered users endpoint.",
+            "    const requestedStudent = users.find(account => String(account.id) === String(id));",
+            "    if (requestedStudent) {",
+            "      setSelected(requestedStudent);",
+            "      if (requestedStudentProfileId) {",
+            "        navigate(screenRouteWithParams(location, { profile: requestedStudent.id }), { replace: true, state: null });",
+            "      }",
+            "    }",
+            "  }, [requestedStudentProfileId, profileIdFromUrl, loadingUsers, usersError, users.length, selected?.id]);"
+          ]
+        },
+        {
+          "from": 9474,
+          "to": 9475,
+          "lines": [
+            "      closeProfile();"
+          ]
+        },
+        {
+          "from": 9617,
+          "to": 9618,
+          "lines": [
+            "    closeProfile();"
+          ]
+        },
+        {
+          "from": 9863,
+          "to": 9864,
+          "lines": [
+            "                                  onClick={() => { setSelected({ ...account, approvalStatus: accountApprovalStatus(account) }); navigate(screenRouteWithParams(location, { profile: account.id }), { replace: true }); }}"
+          ]
+        },
+        {
+          "from": 9902,
+          "to": 9903,
+          "lines": [
+            "          onClose={closeProfile}"
+          ]
+        },
+        {
+          "from": 11691,
+          "to": 11691,
+          "lines": [
+            "  const caseIdFromUrl = readScreenId(location.search, \"case\");"
+          ]
+        },
+        {
+          "from": 12026,
+          "to": 12026,
+          "lines": [
+            "    // URL contains an opaque record ID only; never assessment answers or notes.",
+            "    navigate(screenRouteWithParams(location, { case: row.id }), { replace: true, state: location.state });"
+          ]
+        },
+        {
+          "from": 12063,
+          "to": 12063,
+          "lines": [
+            "  // A full browser refresh recreates the selected case using authorized server rows.",
+            "  // Stale or inaccessible IDs do not open a case.",
+            "  useEffect(() => {",
+            "    if (!caseIdFromUrl || casesLoading || casesError || selected?.id === caseIdFromUrl) return;",
+            "    const match = rows.find(row => String(row.id) === caseIdFromUrl);",
+            "    if (match) selectAssessmentAccount(match);",
+            "  }, [caseIdFromUrl, casesLoading, casesError, rows.length, selected?.id]);",
+            ""
+          ]
+        },
+        {
+          "from": 12076,
+          "to": 12077,
+          "lines": [
+            "    navigate(screenRouteWithParams(location, { case: matching?.id }), { replace: true, state: null });"
+          ]
+        },
+        {
+          "from": 12092,
+          "to": 12092,
+          "lines": [
+            "    } else {",
+            "      navigate(screenRouteWithParams(location, { case: null }), { replace: true, state: null });"
+          ]
+        },
+        {
+          "from": 13984,
+          "to": 13984,
+          "lines": [
+            "  const requestIdFromUrl = readScreenId(location.search, 'request');"
+          ]
+        },
+        {
+          "from": 14878,
+          "to": 14878,
+          "lines": [
+            "    } else {",
+            "      navigate(screenRouteWithParams(location, { request: null }), { replace: true, state: null });"
+          ]
+        },
+        {
+          "from": 15056,
+          "to": 15057,
+          "lines": [
+            "        screenRouteWithParams(location, { request: target.id }),"
+          ]
+        },
+        {
+          "from": 15105,
+          "to": 15105,
+          "lines": [
+            "    navigate(screenRouteWithParams(location, { request: row.id }), { replace: true, state: location.state });"
+          ]
+        },
+        {
+          "from": 15138,
+          "to": 15138,
+          "lines": [
+            "",
+            "  // Restore only a request present in this counselor/admin's authorized collection.",
+            "  // Unsubmitted form drafts and confidential notes are intentionally not persisted.",
+            "  useEffect(() => {",
+            "    if (!requestIdFromUrl || rowsAreLoading(rows) || firstRowsError(rows) || selected?.id === requestIdFromUrl) return;",
+            "    const match = enrichedRows.find(row => String(row.id) === requestIdFromUrl);",
+            "    if (match) selectRequest(match);",
+            "  }, [requestIdFromUrl, rows.length, selected?.id]);"
+          ]
+        },
+        {
+          "from": 15718,
+          "to": 15719,
+          "lines": [
+            "                        onClick={() => { setSelected(null); navigate(screenRouteWithParams(location, { request: null }), { replace: true }); setExpandedCounselingHistoryStudent(group.key); }}>"
+          ]
+        },
+        {
+          "from": 19354,
+          "to": 19354,
+          "lines": [
+            "  const location = useLocation();",
+            "  const navigate = useNavigate();"
+          ]
+        },
+        {
+          "from": 19355,
+          "to": 19356,
+          "lines": [
+            "  const reportTabs = new Set(['overview', 'assessment', 'counseling', 'referrals', 'transfers', 'feedback', 'inventory']);",
+            "  const reportTabFromUrl = new URLSearchParams(location.search).get('tab');",
+            "  const [activeReportTab, setActiveReportTab] = useState(() => reportTabs.has(reportTabFromUrl) ? reportTabFromUrl : 'overview');",
+            "  const chooseReportTab = id => {",
+            "    setActiveReportTab(id);",
+            "    navigate(screenRouteWithParams(location, { tab: id === 'overview' ? null : id }), { replace: true });",
+            "  };"
+          ]
+        },
+        {
+          "from": 20185,
+          "to": 20186,
+          "lines": [
+            "            onClick={() => chooseReportTab(id)}"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/pages/counselor/IndividualInventory.jsx",
+      "beforeSha256": "cd3becae5cdb19b4d494ed8a0b52debfe3c8f74a3c59e7be03dd98815f803037",
+      "afterSha256": "2dd20036e1a7c8569438afaebbe9167e966a987216cb723e6351fa7b18d058d0",
+      "changes": [
+        {
+          "from": 0,
+          "to": 1,
+          "lines": [
+            "import { useLocation, useNavigate } from 'react-router-dom';",
+            "import { readScreenId, screenRouteWithParams } from '../../utils/screenDeepLink.mjs';"
+          ]
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "lines": [
+            "  const navigate = useNavigate();",
+            "  const openEntryId = readScreenId(location.search, 'entry');",
+            "  const editEntryId = readScreenId(location.search, 'edit');",
+            "  const updateView = updates => navigate(screenRouteWithParams(location, updates), { replace: true, state: null });"
+          ]
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "lines": [
+            "  const [tab,setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'new' ? 'new' : 'entries');"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 49,
+          "lines": [
+            "    const id = location.state?.inventoryEntryId || openEntryId;",
+            "    if (!id || entries.loading || entries.error) return;",
+            "    const entry = entries.find(row => row.id === id);",
+            "    if (entry && selected?.id !== entry.id) {",
+            "      setSelected(entry);",
+            "      setTab('entries');",
+            "      if (location.state?.inventoryEntryId) updateView({entry: entry.id, tab: null, edit: null});",
+            "    }",
+            "  }, [location.state?.inventoryEntryId, openEntryId, entries.loading, entries.length, selected?.id]);",
+            "  useEffect(() => {",
+            "    if (!editEntryId || entries.loading || entries.error || user?.role === 'super_admin' || editingId === editEntryId) return;",
+            "    const entry = entries.find(row => row.id === editEntryId);",
+            "    if (entry) {setForm({...emptyInventoryForm(), ...entry});setEditingId(entry.id);setSelected(null);setTab('new');}",
+            "  }, [editEntryId, entries.loading, entries.length, editingId, user?.role]);"
+          ]
+        },
+        {
+          "from": 65,
+          "to": 67,
+          "lines": [
+            "  const beginNew = () => {setForm({...emptyInventoryForm(),studentId:'',status:'Pending approval',date:'',time:''});setEditingId('');setSelected(null);setError('');setMessage('');setTab('new');updateView({tab:'new',entry:null,edit:null});};",
+            "  const beginEdit = entry => {setForm({...emptyInventoryForm(),...entry});setEditingId(entry.id);setSelected(null);setError('');setMessage('');setTab('new');updateView({tab:'new',entry:null,edit:entry.id});};",
+            "  const openDetails = entry => {setSelected(entry);setTab('entries');updateView({tab:null,entry:entry.id,edit:null});};",
+            "  const closeDetails = () => {setSelected(null);updateView({entry:null});};",
+            "  const closeEditor = () => {setSelected(null);setEditingId('');setTab('entries');updateView({tab:null,entry:null,edit:null});};"
+          ]
+        },
+        {
+          "from": 91,
+          "to": 92,
+          "lines": [
+            "      setEditingId('');setForm({...emptyInventoryForm(),studentId:'',status:'Pending approval',date:'',time:''});setTab('entries');updateView({tab:null,edit:null,entry:null});"
+          ]
+        },
+        {
+          "from": 99,
+          "to": 100,
+          "lines": [
+            "      <button type=\"button\" className={tab==='entries'?'active':''} onClick={()=>{closeEditor();setError('');}}>{isAdmin ? 'All Cases' : 'My Entries'} ({entries.length})</button>"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 117,
+          "lines": [
+            "        <button className=\"secondary-button\" type=\"button\" onClick={()=>openDetails(entry)}>View Details</button>"
+          ]
+        },
+        {
+          "from": 141,
+          "to": 142,
+          "lines": [
+            "      <div className=\"inventory-actions\"><button className=\"primary-button\" disabled={busy || !canUpdate}>{busy?'Saving…':editingId?'Save Changes':'Submit Entry'}</button><button className=\"secondary-button\" type=\"button\" onClick={closeEditor}>Cancel</button></div>"
+          ]
+        },
+        {
+          "from": 143,
+          "to": 144,
+          "lines": [
+            "    {selected && <div className=\"inventory-modal-backdrop\" onMouseDown={e=>{if(e.target===e.currentTarget)closeDetails();}}>"
+          ]
+        },
+        {
+          "from": 145,
+          "to": 146,
+          "lines": [
+            "        <div className=\"inventory-modal-head\"><h2>{selected.studentName}</h2><button type=\"button\" className=\"secondary-button\" onClick={closeDetails}>Close</button></div>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/theme.css",
+      "beforeSha256": "7105db397aa8a6faec34c07b89d5321f2f287ed56a2c64749271adaac94a3685",
+      "afterSha256": "20dfae30476f5e0a4fe57cc9635c67a6b1c9f8525461c4bb6e57cb4c163b4693",
+      "changes": [
+        {
+          "from": 495,
+          "to": 495,
+          "lines": [
+            "/* ===========================================================================",
+            "   ACCESSIBILITY PATCH: role-wide dark surfaces, form text and report contrast.",
+            "   Important: pair LIGHT text with DARK surfaces. The previous blanket text",
+            "   rule made labels on inline white history/dialog backgrounds invisible.",
+            "   Apply after earlier theme rules; keep status semantics and print styling.",
+            "   =========================================================================== */",
+            ":root[data-theme=\"dark\"] {",
+            "  --mt-page: #0a1426;",
+            "  --mt-text: #eff6ff;",
+            "  --mt-muted: #d4e2f4;",
+            "  --mt-border: #587190;",
+            "  --theme-surface: #17273e;",
+            "  --theme-surface-soft: #233750;",
+            "  --theme-ink: #f1f6ff;",
+            "  --theme-subtle: #d2e1f5;",
+            "  --theme-outline: #56718f;",
+            "  --mt-heading-contrast: #f8fbff;",
+            "  --mt-body-contrast: #e7f1ff;",
+            "  --mt-muted-contrast: #cedef2;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(html, body, #root, .app-shell, .workspace, .content) {",
+            "  color: var(--mt-text);",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .panel, .card, .dashboard-card, .stat-card, .record-card,",
+            "  .review-request-modal, .review-request-modal-header,",
+            "  .review-request-modal-card, .review-request-modal-body,",
+            "  .referral-review-modal, .inventory-modal, .inventory-card,",
+            "  .inventory-detail-grid > div, .profile-schedule-card, .profile-history-card,",
+            "  .counseling-request-list-card, .assessment-user-history-card,",
+            "  .assessment-history-item, .notification-panel, .notification-card,",
+            "  .analytics-tab-panel, .analytics-scope-card, .analytics-breakdown-panel,",
+            "  .analytics-chart-panel, .analytics-chart-row, .analytics-breakdown-row,",
+            "  .inventory-report-count, .mindtrack-history-screen,",
+            "  .mindtrack-history-screen-header, .mindtrack-history-screen-body,",
+            "  .mindtrack-today-list button, .mindtrack-calendar-board,",
+            "  .mindtrack-calendar-controls button, .mindtrack-save-modal",
+            ") {",
+            "  background-color: var(--theme-surface) !important;",
+            "  border-color: var(--theme-outline) !important;",
+            "  color: var(--mt-text) !important;",
+            "}",
+            "/* History screen uses inline backgrounds: explicit !important overrides are",
+            "   necessary. This is safer than globally painting white cards with light text. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.mindtrack-history-screen,",
+            "  .mindtrack-history-screen-header, .mindtrack-history-screen-body,",
+            "  .review-request-modal, .review-request-modal-card, .inventory-modal) :is(",
+            "    h1, h2, h3, h4, h5, p, small, strong, span, label, li, dt, dd",
+            "  ):not(:where(.status, .status *, .badge, .badge *, .priority, .priority *)) {",
+            "  color: var(--mt-text) !important;",
+            "  -webkit-text-fill-color: currentColor !important;",
+            "  background-image: none !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .panel, .card, .dashboard-card, .stat-card, .record-card, .inventory-card,",
+            "  .analytics-tab-panel, .analytics-scope-card, .analytics-breakdown-panel,",
+            "  .analytics-chart-panel, .profile-history-card, .assessment-history-review-modal,",
+            "  .referral-review-modal",
+            ") :is(p, small, label, legend, dt, dd, li, summary, th, td, figcaption,",
+            "  .helper-text, .section-note, .field-help, .analytics-section-note,",
+            "  .analytics-total, .analytics-bar-label, .analytics-bar-value,",
+            "  .analytics-chart-value, .analytics-chart-category-label",
+            "):not(:where(.status, .status *, .badge, .badge *, .priority, .priority *,",
+            "  .success-box *, .error-box *, button *, .severity *)) {",
+            "  color: var(--mt-text) !important;",
+            "  -webkit-text-fill-color: currentColor !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.panel, .card, .stat-card,",
+            "  .inventory-card, .analytics-tab-panel, .analytics-chart-panel,",
+            "  .analytics-breakdown-panel) :is(strong, b, em, span):not(:where(",
+            "  button *, a *, .status, .status *, .badge, .badge *, .priority,",
+            "  .priority *, .severity, .severity *, .error-box *, .success-box *,",
+            "  .analytics-legend-dot, .analytics-color-swatch, .action-card-copy strong",
+            ")) {",
+            "  color: var(--mt-text) !important;",
+            "  -webkit-text-fill-color: currentColor !important;",
+            "}",
+            "/* Colored gradient titles from older styles can be unreadable against dark",
+            "   cards. Use solid pale heading text for all protected user roles. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(h1, h2, h3, h4, h5, h6) {",
+            "  color: #f4f9ff !important;",
+            "  -webkit-text-fill-color: #f4f9ff !important;",
+            "  background-image: none !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  input:not([type=\"checkbox\"]):not([type=\"radio\"]), select, textarea",
+            ") {",
+            "  background: #11233a !important;",
+            "  color: #f8fbff !important;",
+            "  border-color: #728aa9 !important;",
+            "  -webkit-text-fill-color: #f8fbff !important;",
+            "  caret-color: #f8fbff;",
+            "  color-scheme: dark;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, textarea)::placeholder {",
+            "  color: #d5e3f6 !important;",
+            "  opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, select, textarea):disabled {",
+            "  color: #d6e2f2 !important;",
+            "  -webkit-text-fill-color: #d6e2f2 !important;",
+            "  background: #2a3c53 !important;",
+            "  opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(option, optgroup) {",
+            "  background-color: #17273e;",
+            "  color: #f7fbff;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.secondary-button,",
+            "  .inventory-tabs button:not(.active), .mindtrack-calendar-controls button) {",
+            "  background-color: #294360 !important;",
+            "  border-color: #7892b4 !important;",
+            "  color: #f8fbff !important;",
+            "  -webkit-text-fill-color: #f8fbff !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.primary-button,",
+            "  .inventory-tabs button.active, button.active) {",
+            "  color: #ffffff !important;",
+            "  -webkit-text-fill-color: #ffffff !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .mindtrack-calendar-day:not(.selected) {",
+            "  background: #1d304b !important;",
+            "  border-color: #607998 !important;",
+            "  color: #f1f6ff !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .mindtrack-calendar-day.unavailable:not(.selected),",
+            ":root[data-theme=\"dark\"] .app-shell .content .mindtrack-calendar-day:disabled:not(.selected) {",
+            "  background: #29394d !important;",
+            "  color: #c7d6e8 !important;",
+            "  opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .mindtrack-calendar-weekday {",
+            "  color: #d2e1f4 !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .mindtrack-calendar-day:not(.selected) small {",
+            "  background: #324a6b;",
+            "  color: #e8f2ff;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.analytics-legend span,",
+            "  .analytics-breakdown-heading span, .analytics-chart-heading p,",
+            "  .inventory-report-count strong, .inventory-report-count span) {",
+            "  color: #edf5ff !important;",
+            "  -webkit-text-fill-color: currentColor !important;",
+            "}",
+            "/* Status, success, warning, critical alerts and their print slips keep their",
+            "   semantic colors. Do not repaint them with pale text on a pale fill. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.status, .badge, .severity,",
+            "  .priority, .error-box, .success-box, .notice) {",
+            "  -webkit-text-fill-color: currentColor;",
+            "}",
+            "@media print {",
+            "  :root[data-theme=\"dark\"] .app-shell .content :is(.panel, .card, .review-request-modal,",
+            "    .review-request-modal-card, .inventory-modal, .mindtrack-history-screen,",
+            "    .mindtrack-history-screen-header, .mindtrack-history-screen-body) {",
+            "    background: #ffffff !important;",
+            "    color: #111827 !important;",
+            "  }",
+            "  :root[data-theme=\"dark\"] .app-shell .content :is(p, small, label, strong,",
+            "    span, li, th, td, dt, dd, h1, h2, h3, h4) {",
+            "    color: #111827 !important;",
+            "    -webkit-text-fill-color: #111827 !important;",
+            "  }",
+            "}"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 496,
+          "lines": [
+            "/* Portal-safe rules: counseling history can be rendered under document.body,",
+            "   outside .app-shell. Scoped parent-only rules never matched those dialogs. */",
+            ":root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "  .mindtrack-history-screen-header, .mindtrack-history-screen-body,",
+            "  .mindtrack-history-screen-request, .user-profile-modal,",
+            "  .user-profile-modal-header, .user-profile-modal-body,",
+            "  .user-profile-modal-card, .readonly-profile-item, .profile-schedule-card,",
+            "  .profile-history-card, .review-request-modal,",
+            "  .review-request-modal-card, .review-request-modal-header,",
+            "  .mindtrack-history-notes-panel, .mindtrack-history-note-field) {",
+            "  background-color: #17273e !important;",
+            "  color: #edf4ff !important;",
+            "  border-color: #587190 !important;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "  .user-profile-modal, .review-request-modal) :is(h1, h2, h3, h4, p, small,",
+            "  label, legend, dt, dd, li, strong, span):not(:where(",
+            "    .badge, .badge *, .status, .status *, .priority, .priority *,",
+            "    .severity, .severity *, .error-box *, .success-box *, button *",
+            "  )) {",
+            "  color: #e7f1ff !important;",
+            "  -webkit-text-fill-color: #e7f1ff !important;",
+            "  background-image: none !important;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "  .user-profile-modal, .review-request-modal) :is(h1, h2, h3, h4) {",
+            "  color: #f8fbff !important;",
+            "  -webkit-text-fill-color: #f8fbff !important;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "  .user-profile-modal, .review-request-modal) :is(input, select, textarea) {",
+            "  background: #11233a !important;",
+            "  border-color: #728aa9 !important;",
+            "  color: #f8fbff !important;",
+            "  -webkit-text-fill-color: #f8fbff !important;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "  .user-profile-modal, .review-request-modal) .secondary-button {",
+            "  background: #294360 !important;",
+            "  color: #f8fbff !important;",
+            "  border-color: #7892b4 !important;",
+            "}",
+            "@media print {",
+            "  :root[data-theme=\"dark\"] :is(.mindtrack-history-screen,",
+            "    .mindtrack-history-screen-header, .mindtrack-history-screen-body,",
+            "    .user-profile-modal, .user-profile-modal-card, .review-request-modal) {",
+            "    background: white !important;",
+            "    color: #111827 !important;",
+            "  }",
+            "}",
+            ""
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "src/utils/screenDeepLink.mjs",
+      "asset": "assets/patches/refreshDarkRouteNew/src/utils/screenDeepLink.mjs",
+      "sha256": "9af818efd4347add17a093ba3513a3e5cdb09ee0e3f0e0d3a08142b9a239e45c"
+    },
+    {
+      "path": "tests/refreshDeepLinkDarkMode.test.mjs",
+      "asset": "assets/patches/refreshDarkRouteNew/tests/refreshDeepLinkDarkMode.test.mjs",
+      "sha256": "7bc26e86464eaddf0a31cb4848c04f68e873c9ac5efba80de341cac79efbd69d"
+    }
+  ]
+}

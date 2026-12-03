@@ -1,0 +1,52 @@
+{
+  "version": "8.0.0",
+  "source": "2026-11-25 user-uploaded repo ZIP + v7 patch baseline",
+  "payloadRoot": "assets/patches/counselorContinuityV8/files",
+  "existing": [
+    {
+      "path": "src/App.jsx",
+      "before": "d8b24a5b9399c097089386e6ed1ee7e1cbad0c790e1ebb82f30ac05882edb912",
+      "after": "677306ea57a8128c5793d7de4fd012127b4e59279696eda2aef9927396c41b70"
+    },
+    {
+      "path": "src/components/Layout.jsx",
+      "before": "70a59ee0c3f81be0f01a5c66e1565951c306d9a5e939e38c92d570e07139a7dc",
+      "after": "5a940a3c94218ca58ba9995dd1143bc85c26fac1838049d1a05b1d96116156b8"
+    },
+    {
+      "path": "src/main.jsx",
+      "before": "9f7e1b082209c89b49ae77fa3d46254022b6e3604566836b23b1611b1dfb98fa",
+      "after": "c25d6d8b883bfa231066c73f3bf6ceac58786700d536ece721e91edad3fea303"
+    },
+    {
+      "path": "public/sw.js",
+      "before": "779e581713fbbac6d87b7dda98d0b77f6e765d14e2e50ad43dfeb152ae8b666d",
+      "after": "5d0afd70a971cc5860f3eac5ecbb28c58f4ccbc09f04aec28b2fa806a0c90e30"
+    },
+    {
+      "path": "tests/mobilePwaContrastV7.test.mjs",
+      "before": "dc9f242b96b6b262a735db0e8702db1856493a92a2e259e3fefda134d7dafc00",
+      "after": "3ef9e63a4bbbb00873ddd5a9f95173acffab754a24807290837fc3c92debd150"
+    },
+    {
+      "path": "tests/darkGradientHistoryV6.test.mjs",
+      "before": "28a04b04cdec77c0ec5b9e37c27f93034cf6d2759600f06002b531f86ec58694",
+      "after": "f1d48748f66e36d22274fe595e90669d4ba1a7340a6cd8b209200bd68ca46540"
+    },
+    {
+      "path": "tests/refreshDeepLinkDarkMode.test.mjs",
+      "before": "2caf803364e8162814538630e7881600b334f52064d862a5f5f1210ef0217d23",
+      "after": "6cb8eb22ef8b24c0a7f402ff8ecea7f10fc87ff3ab30680a8518a33d8754801d"
+    }
+  ],
+  "added": [
+    {
+      "path": "src/counselor-accessibility-v8.css",
+      "after": "7a4b96d1d6e332fa680713756c5729cb889bc890f1fd2fe682b21d498fd9d4da"
+    },
+    {
+      "path": "tests/counselorAccessibilityContinuityV8.test.mjs",
+      "after": "af16f094d7962362131fc40ca70cb78f43b8b805b9cbfcc42b241d6cbf3c4ea2"
+    }
+  ]
+}

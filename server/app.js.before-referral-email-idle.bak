@@ -1,0 +1,643 @@
+import 'dotenv/config';
+import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import bcrypt from 'bcryptjs';
+import nodemailer from 'nodemailer';
+import { gmailConfigured, gmailAttempted, sendGmailEmail } from './gmailEmailDelivery.js';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { join, dirname } from 'node:path';
+import { existsSync } from 'node:fs';
+import { PRIVACY_NOTICE_VERSION } from '../src/utils/privacyConsent.js';
+import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from '../src/config/collegeRoster.js';
+import { presentDocumentForUser } from './adminAssessmentView.js';
+import { pool, transaction, row, saveDoc } from './db.js';
+import { applyCounselorTransfer } from './transferApproval.mjs';
+import { persistIncomingCounselorNotifications } from './incomingCounselorNotifications.js'; // MINDTRACK_INCOMING_COUNSELOR_NOTIFICATIONS_V1
+import { persistStatusNotifications } from './statusNotifications.js';
+// MINDTRACK_STATUS_NOTIFICATIONS_V1
+import { permitted, requireAccess, approved, admin, COLLECTIONS } from './security.js';
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: '2mb' }));
+app.use(cookieParser());
+const isProduction = process.env.NODE_ENV === 'production';
+const cookieName = isProduction ? '__Host-mindtrack' : 'mindtrack_session';
+const hashToken = value => createHash('sha256').update(value).digest('hex');
+const days = n => new Date(Date.now() + n * 86_400_000);
+const hours = n => new Date(Date.now() + n * 3_600_000);
+const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false });
+const toISO = d => d instanceof Date ? d.toISOString() : d;
+const str = (s,max=300) => String(s ?? '').trim().slice(0,max);
+const cleanEmail = s => str(s,254).toLowerCase();
+const institution = e => /^[^\s@]+@psu\.edu\.ph$/i.test(e);
+const studentEmail = e => /^\d{2}ln\d{4}_ms@psu\.edu\.ph$/i.test(e);
+const selfRoles = new Set(['student','teaching','non_teaching','counselor']);
+const sessionCookie = {
+  httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/', maxAge: 7 * 86_400_000,
+};
+function httpError(status, code, message) {
+  const error = new Error(message);
+  error.status = status; error.code = code; return error;
+}
+function originCheck(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+
+  const origin = req.get('origin');
+  if (!origin) return next();
+
+  const allowed = [
+    process.env.APP_ORIGIN,
+    process.env.PUBLIC_BASE_URL,
+    `${req.protocol}://${req.get('host')}`,
+
+    // Allow both local addresses during development only.
+    ...(!isProduction
+      ? [
+          'http://localhost:5173',
+          'http://127.0.0.1:5173'
+        ]
+      : [])
+  ]
+    .filter(Boolean)
+    .map(x => x.replace(/\/$/, ''));
+
+  if (!allowed.includes(origin)) {
+    return next(
+      httpError(403, 'csrf/origin', 'Unexpected request origin.')
+    );
+  }
+
+  next();
+
+}
+app.use('/api', originCheck);
+
+async function getAccountById(conn,id) {
+  const [[r] = []] = await conn.execute('SELECT * FROM accounts WHERE id=?', [id]);
+  return r || null;
+}
+async function userView(conn, account) {
+  const p = (await row(conn,'profiles',account.id))?.data || {};
+  const priv = (await row(conn,'privateProfiles',account.id))?.data || {};
+  return {
+    id: account.id, name: p.name || '', email: account.email,
+    email_confirmed_at: account.email_verified_at ? 'verified' : null,
+    role: account.role, gender: p.gender || '', userNumber: p.userNumber || '',
+    department: p.department || '', departmentId: p.departmentId || '', program: p.program || '',
+    assignedCounselorId: p.assignedCounselorId || '', assignedCounselorName: p.assignedCounselorName || '',
+    assignedCounselorDepartment: p.assignedCounselorDepartment || '',
+    phoneNumber: priv.phoneNumber || '', address: priv.address || '',
+    facebookAccount: priv.facebookAccount || '', contactPersonName: priv.contactPersonName || '',
+    contactPersonPhone: priv.contactPersonPhone || '',
+    approvalStatus: account.approval_status, disabled: Boolean(account.disabled),
+  };
+}
+app.use('/api', async (req,res,next) => {
+  try {
+    const token = req.cookies?.[cookieName];
+    if (!token) { req.user = null; return next(); }
+    const [[record] = []] = await pool.execute(
+      `SELECT a.* FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at > NOW(3)`,
+      [hashToken(token)]
+    );
+    req.user = record && approved(record) ? record : null;
+    next();
+  } catch (err) { next(err); }
+});
+const requireSession = (req,_res,next) => req.user ? next() : next(httpError(401,'auth/session-expired','Sign in to continue.'));
+const requireAdmin = (req,_res,next) => admin(req.user) ? next() : next(httpError(403,'permission-denied','Super Admin access required.'));
+
+function counselorCollegeAliases(value) {
+  const normalized = canonicalCollegeName(String(value || '').trim()).toLowerCase();
+  return normalized === 'college of tourism and hospitality management'
+    ? ['college of tourism and hospitality management', 'college of hospitality and tourism management']
+    : [normalized];
+}
+
+async function issueActionToken(conn,accountId,purpose) {
+  const raw = randomBytes(32).toString('hex');
+  await conn.execute('DELETE FROM auth_tokens WHERE account_id=? AND purpose=?', [accountId,purpose]);
+  await conn.execute('INSERT INTO auth_tokens(token_hash,account_id,purpose,expires_at) VALUES(?,?,?,?)', [hashToken(raw),accountId,purpose,purpose === 'verify' ? days(1) : hours(1)]);
+  return raw;
+}
+async function sendActionEmail(email, name, purpose, token) {
+  const site = (process.env.PUBLIC_BASE_URL || 'http://localhost:5173').replace(/\/$/,'');
+  const url = purpose === 'verify' ? `${site}/confirm-email?oobCode=${encodeURIComponent(token)}` : `${site}/reset-password?oobCode=${encodeURIComponent(token)}`;
+  // Prefer Gmail HTTPS API when it is configured. A partial Gmail config must fail closed.
+  if (gmailAttempted()) {
+    if (!gmailConfigured()) throw httpError(503,'mail/not-configured',
+      'Complete GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN and GMAIL_SENDER_EMAIL in Railway staging.');
+    try {
+      await sendGmailEmail({
+        to: email,
+        subject: purpose === 'verify' ? 'Verify your MindTrack email' : 'Reset your MindTrack password',
+        text: `Hello ${name || 'MindTrack user'},\n\nOpen the link below to ${purpose === 'verify' ? 'verify your PSU email' : 'reset your password'}:\n${url}\n\nIf you did not request this message, ignore it.`,
+      });
+      return;
+    } catch (error) {
+      // Do not log refresh tokens, access tokens, recipient emails, or message body.
+      console.error('MindTrack Gmail API failed:', error.reason || 'unknown', error.status || '');
+      throw httpError(503,'mail/gmail-delivery-failed',
+        'Gmail verification email could not be delivered. Your account may already exist; check Gmail OAuth and use Resend verification.');
+    }
+  }
+
+  if (!process.env.SMTP_HOST) {
+    if (isProduction) throw httpError(503,'mail/not-configured','SMTP must be configured before inviting users in production.');
+    // Never expose verification/reset tokens in API responses; development console only.
+    console.info(`DEVELOPMENT ${purpose.toUpperCase()} LINK for ${email}: ${url}`);
+    return;
+  }
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
+  });
+  await transport.sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: purpose === 'verify' ? 'Verify your MindTrack email' : 'Reset your MindTrack password',
+    text: `Hello ${name || 'MindTrack user'},\n\nOpen the link below to ${purpose === 'verify' ? 'verify your PSU email' : 'reset your password'}:\n${url}\n\nIf you did not request this message, ignore it.`,
+  });
+}
+
+app.get('/api/health', async (_req,res,next) => {
+  try { await pool.query('SELECT 1'); res.json({ ok: true, database: 'mysql' }); }
+  catch (error) { next(error); }
+});
+app.post('/api/auth/register', authLimiter, async (req,res,next) => {
+  try {
+    const p = req.body || {};
+    if (isProduction && !gmailConfigured() && !process.env.SMTP_HOST) throw httpError(503,'mail/not-configured','Email delivery must be configured before registration.');
+    const email = cleanEmail(p.email);
+    if (!selfRoles.has(p.role)) throw httpError(400,'auth/invalid-role','Invalid registration role.');
+    if (!institution(email) || p.role === 'student' && !studentEmail(email)) throw httpError(400,'auth/institutional-email-required','A valid PSU institutional email is required. Students must use the YYlnNNNN_ms@psu.edu.ph format.');
+    if (!str(p.name,255) || !str(p.userNumber,60) || !['Male','Female'].includes(p.gender)) throw httpError(400,'auth/invalid-profile','Name, ID number and sex are required.');
+    if (['student','counselor'].includes(p.role) && !str(p.department,255)) throw httpError(400,'auth/college-required','Assigned college or office is required.');
+    if (['student','counselor'].includes(p.role) && !COLLEGE_OPTIONS.includes(str(p.department,255))) throw httpError(400,'auth/college-invalid','Select a valid college / office from the MindTrack list.');
+    if (p.role === 'student' && !collegePrograms(str(p.department,255)).includes(str(p.program,255))) throw httpError(400,'auth/program-required','Select a valid program for your college.');
+    if (!/^09\d{9}$/.test(str(p.phoneNumber)) || !str(p.address,500) || p.role === 'student' && (!str(p.contactPersonName,255) || !/^09\d{9}$/.test(str(p.contactPersonPhone)) || p.contactPersonPhone === p.phoneNumber)) throw httpError(400,'auth/invalid-contact','Valid contact information is required.');
+    if (!p.privacyConsent?.accepted || p.privacyConsent.version !== PRIVACY_NOTICE_VERSION) throw httpError(400,'auth/privacy-consent','You must accept the current Privacy Notice.');
+    const password = String(p.password || '');
+    if (Buffer.byteLength(password,'utf8') < 8 || Buffer.byteLength(password,'utf8') > 72) throw httpError(400,'auth/weak-password','Password must be 8 to 72 bytes.');
+    // Resolve the counselor from the trusted DB, not the user's form fields.
+    // Student registration may remain pending while the college has no active counselor.
+    let studentCounselor = null;
+    if (p.role === 'student') {
+      const department = str(p.department,255);
+      const aliases = counselorCollegeAliases(department);
+      const [assignments] = await pool.execute(
+        `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND active=1 LIMIT 2`,
+        aliases
+      );
+      if (assignments.length > 1) throw httpError(409,'auth/duplicate-counselor','Multiple active counselors are configured for this college.');
+      if (assignments.length === 1) {
+        const counselorId = assignments[0].counselor_id;
+        const directory = await row(pool,'counselorDirectory',counselorId);
+        if (!directory?.data?.active || canonicalCollegeName(directory.data.department) !== canonicalCollegeName(department) || !str(directory.data.name))
+          throw httpError(409,'auth/counselor-directory-incomplete','The active counselor directory needs Super Admin review.');
+        studentCounselor = { id:counselorId, name:str(directory.data.name,255), department };
+      }
+    }
+    const id = randomUUID(), pwdHash = await bcrypt.hash(password, 12);
+    const token = await transaction(async conn => {
+      await conn.execute('INSERT INTO accounts(id,email,password_hash,role) VALUES(?,?,?,?)',[id,email,pwdHash,p.role]);
+      const now = new Date().toISOString();
+      await saveDoc(conn,'profiles',id,{
+        name: str(p.name,255),email,role:p.role,department:str(p.department,255),program:p.role === 'student' ? str(p.program,255):'',
+        assignedCounselorId:p.role === 'student' ? studentCounselor?.id || '' : '',
+        assignedCounselorName:p.role === 'student' ? studentCounselor?.name || '' : '',
+        assignedCounselorDepartment:p.role === 'student' ? studentCounselor?.department || '' : '',
+        userNumber:str(p.userNumber,60),gender:p.gender,active:true,disabled:false,approvalStatus:'Pending approval',createdAt:now,updatedAt:now,
+      });
+      await saveDoc(conn,'privateProfiles',id,{
+        phoneNumber:str(p.phoneNumber,20),address:str(p.address,500),facebookAccount:str(p.facebookAccount,300),
+        contactPersonName:p.role === 'student' ? str(p.contactPersonName,255):'',
+        contactPersonPhone:p.role === 'student' ? str(p.contactPersonPhone,20):'',updatedAt:now,
+      });
+      await saveDoc(conn,'registrationPrivacyConsents',id,{noticeVersion:p.privacyConsent.version,source:'signup',acceptedAt:now});
+      return issueActionToken(conn,id,'verify');
+    });
+    try {
+      await sendActionEmail(email,p.name,'verify',token);
+    } catch (deliveryError) {
+      // Account was committed above. Keep it pending and offer resend once mail works.
+      console.error('MindTrack verification delivery failed:', deliveryError?.code || deliveryError?.name || 'unknown');
+      throw httpError(503,'mail/verification-delivery-failed',
+        'Account created, but the verification email could not be delivered. Contact the administrator to restore email delivery, then use Resend verification instead of signing up again.');
+    }
+    res.status(201).json({ id, name: str(p.name,255), email, role: p.role });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') return next(httpError(409,'auth/email-already-in-use','This institutional email is already registered.'));
+    next(error);
+  }
+});
+app.post('/api/auth/login',authLimiter, async(req,res,next) => {
+  try {
+    const email = cleanEmail(req.body?.email), password = String(req.body?.password || '');
+    const [[account] = []] = await pool.execute('SELECT * FROM accounts WHERE email=?',[email]);
+    if (!account || !await bcrypt.compare(password,account.password_hash)) throw httpError(401,'auth/invalid-credential','Incorrect email or password.');
+    if (account.approval_status === 'Rejected') throw httpError(403,'auth/account-rejected','Your registration was not approved. Contact the Guidance Office for further assistance.');
+    if (!account.email_verified_at) throw httpError(403,'auth/email-not-verified','Verify your PSU institutional email before logging in.');
+    if (account.disabled) throw httpError(403,'auth/account-disabled','This MindTrack account has been disabled.');
+    if (account.approval_status !== 'Approved') throw httpError(403,'auth/account-pending-approval','Your account is waiting for Super Admin approval.');
+    const raw = randomBytes(32).toString('hex');
+    await pool.execute('INSERT INTO sessions (token_hash,account_id,expires_at) VALUES(?,?,?)',[hashToken(raw), account.id, days(7)]);
+    res.cookie(cookieName,raw,sessionCookie);
+    res.json({ user: await userView(pool,account) });
+  } catch(err) { next(err); }
+});
+app.get('/api/auth/me', requireSession, async(req,res,next) => {
+  try { res.json({ user: await userView(pool,req.user) }); }
+  catch(err) { next(err); }
+});
+app.post('/api/auth/logout', async(req,res,next) => {
+  try {
+    if(req.cookies?.[cookieName]) await pool.execute('DELETE FROM sessions WHERE token_hash=?',[hashToken(req.cookies[cookieName])]);
+    res.clearCookie(cookieName,{ path:'/', secure:isProduction, sameSite:'lax' });
+    res.json({ ok:true });
+  } catch(err) { next(err); }
+});
+app.post('/api/auth/resend-verification',authLimiter,async(req,res,next)=>{
+  try {
+    const [[account] = []] = await pool.execute('SELECT * FROM accounts WHERE email=?',[cleanEmail(req.body?.email)]);
+    if (!account || !await bcrypt.compare(String(req.body?.password || ''),account.password_hash)) throw httpError(401,'auth/invalid-credential','Incorrect email or password.');
+    if (account.email_verified_at) return res.json({ status:'already-verified' });
+    const token = await transaction(conn => issueActionToken(conn,account.id,'verify'));
+    await sendActionEmail(account.email,'','verify',token);
+    res.json({ status:'sent' });
+  } catch(err) { next(err); }
+});
+app.post('/api/auth/forgot-password',authLimiter,async(req,res,next)=>{
+  try {
+    const email = cleanEmail(req.body?.email);
+    if (!institution(email)) throw httpError(400,'auth/institutional-email-required','Use your PSU institutional email.');
+    const [[account] = []] = await pool.execute('SELECT * FROM accounts WHERE email=?',[email]);
+    if (account) {
+      const token = await transaction(conn => issueActionToken(conn,account.id,'reset'));
+      await sendActionEmail(email,'','reset',token);
+    }
+    res.json({ status:'sent' }); // Prevent account enumeration.
+  } catch(err) { next(err); }
+});
+async function validActionToken(token,purpose) {
+  const [[record] = []] = await pool.execute('SELECT * FROM auth_tokens WHERE token_hash=? AND purpose=? AND used_at IS NULL AND expires_at > NOW(3)',[hashToken(String(token || '')),purpose]);
+  return record || null;
+}
+app.post('/api/auth/verify-email',authLimiter,async(req,res,next)=>{
+  try {
+    const token = str(req.body?.code,500);
+    const record = await validActionToken(token,'verify');
+    if (!record) {
+      const [[used] = []] = await pool.execute(`SELECT a.email_verified_at
+        FROM auth_tokens t JOIN accounts a ON a.id=t.account_id
+        WHERE t.token_hash=? AND t.purpose='verify' AND t.used_at IS NOT NULL AND t.expires_at > NOW(3)`,[hashToken(token)]);
+      if (used?.email_verified_at) return res.json({ok:true});
+      throw httpError(400,'auth/expired-action-code','Verification link is invalid or expired.');
+    }
+    await transaction(async conn => {
+      const [changed] = await conn.execute('UPDATE auth_tokens SET used_at=NOW(3) WHERE token_hash=? AND used_at IS NULL AND expires_at > NOW(3)',[hashToken(token)]);
+      if (changed.affectedRows === 1) await conn.execute('UPDATE accounts SET email_verified_at=NOW(3) WHERE id=?',[record.account_id]);
+      // Concurrent duplicate confirmation is idempotent.
+    });
+    res.json({ ok:true });
+  } catch(err) { next(err); }
+});
+app.get('/api/auth/reset-valid',authLimiter,async(req,res,next)=>{
+  try { if (!await validActionToken(str(req.query.code,500),'reset')) throw httpError(400,'auth/expired-action-code','Reset link is invalid or expired.'); res.json({ valid:true }); }
+  catch(err) { next(err); }
+});
+app.post('/api/auth/reset-password',authLimiter,async(req,res,next)=>{
+  try {
+    const password = String(req.body?.password || '');
+    if (Buffer.byteLength(password,'utf8') < 8 || Buffer.byteLength(password,'utf8') > 72) throw httpError(400,'auth/weak-password','Password must be 8 to 72 bytes.');
+    const token = str(req.body?.code,500), record = await validActionToken(token,'reset');
+    if (!record) throw httpError(400,'auth/expired-action-code','Reset link is invalid or expired.');
+    const passwordHash = await bcrypt.hash(password,12);
+    await transaction(async conn => {
+      const [changed] = await conn.execute('UPDATE auth_tokens SET used_at=NOW(3) WHERE token_hash=? AND used_at IS NULL AND expires_at > NOW(3)',[hashToken(token)]);
+      if (changed.affectedRows !== 1) throw httpError(400,'auth/expired-action-code','Reset link already used.');
+      await conn.execute('UPDATE accounts SET password_hash=? WHERE id=?',[passwordHash,record.account_id]);
+      await conn.execute('DELETE FROM sessions WHERE account_id=?',[record.account_id]);
+    });
+    res.json({ status:'updated' });
+  } catch(err) { next(err); }
+});
+app.post('/api/auth/change-password',requireSession,authLimiter,async(req,res,next)=>{
+  try {
+    const password=String(req.body?.password || '');
+    if(Buffer.byteLength(password,'utf8') < 8 || Buffer.byteLength(password,'utf8') > 72) throw httpError(400,'auth/weak-password','Password must be 8 to 72 bytes.');
+    if (!await bcrypt.compare(String(req.body?.currentPassword || ''),req.user.password_hash)) throw httpError(403,'auth/requires-recent-login','Enter your current password to change it.');
+    await pool.execute('UPDATE accounts SET password_hash=? WHERE id=?',[await bcrypt.hash(password,12),req.user.id]);
+    res.json({ status:'updated' });
+  } catch(err) { next(err); }
+});
+app.post('/api/me/profile',requireSession,async(req,res,next)=>{
+  try {
+    const change=req.body||{};
+    const allow=['phoneNumber','address','facebookAccount','contactPersonName','contactPersonPhone'];
+    if(Object.keys(change).some(k=>!allow.includes(k))) throw httpError(400,'profile/invalid-fields','Invalid profile fields.');
+    if(!/^09\d{9}$/.test(str(change.phoneNumber)) || !str(change.address)) throw httpError(400,'profile/invalid-contact','Valid phone number and address required.');
+    if(req.user.role==='student' && (!str(change.contactPersonName) || !/^09\d{9}$/.test(str(change.contactPersonPhone)) || change.contactPersonPhone===change.phoneNumber)) throw httpError(400,'profile/invalid-contact','A valid, different emergency contact is required.');
+    await transaction(async conn => {
+      const previous=await row(conn,'privateProfiles',req.user.id,true);
+      await saveDoc(conn,'privateProfiles',req.user.id,{...previous?.data,...change,updatedAt:new Date().toISOString()},previous);
+    });
+    res.json({ user:await userView(pool,req.user) });
+  } catch(err) { next(err); }
+});
+
+app.post('/api/accounts/:id/approve',requireSession,requireAdmin,async(req,res,next)=>{
+  try {
+    const id = req.params.id;
+    await transaction(async conn => {
+      const account = await getAccountById(conn,id);
+      if (!account) throw httpError(404,'account/not-found','Account not found.');
+      if (account.approval_status !== 'Pending approval' || account.disabled) throw httpError(409,'account/not-pending','Only pending, enabled accounts can be approved.');
+      if (!account.email_verified_at) throw httpError(409,'account/email-unverified','The applicant must verify their email before approval.');
+      const prev = await row(conn,'profiles',id,true);
+      if (!prev) throw httpError(404,'profile/not-found','Account profile not found.');
+      // Do not activate a counselor directory entry before email verification.
+      if (account.role === 'counselor' && !account.email_verified_at)
+        throw httpError(409,'counselor/email-not-verified','Verify the counselor PSU email before approval.');
+      let nextProfile = { ...prev.data };
+      const now=new Date().toISOString();
+      if (account.role === 'student') {
+        const department=str(prev.data.department,255);
+        const aliases = counselorCollegeAliases(department);
+        const [assignments] = await conn.execute(
+          `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND active=1 LIMIT 2 FOR UPDATE`,
+          aliases
+        );
+        if (assignments.length !== 1)
+          throw httpError(409,'student/counselor-unavailable','Approve one verified Guidance Counselor for this college before approving the student.');
+        const counselorId=assignments[0].counselor_id;
+        const directory=await row(conn,'counselorDirectory',counselorId);
+        const counselorAccount=await getAccountById(conn,counselorId);
+        if (!directory?.data?.active || canonicalCollegeName(directory.data.department) !== canonicalCollegeName(department) || !str(directory.data.name) ||
+            !counselorAccount || counselorAccount.role !== 'counselor' ||
+            counselorAccount.approval_status !== 'Approved' || !counselorAccount.email_verified_at || counselorAccount.disabled)
+          throw httpError(409,'student/counselor-unavailable','Assigned counselor is not verified and approved yet.');
+        nextProfile={...nextProfile,
+          assignedCounselorId:counselorId,
+          assignedCounselorName:str(directory.data.name,255),
+          assignedCounselorDepartment:department};
+        // Initialize the lock once, without resetting earlier assessments.
+        const assessmentLock=await row(conn,'assessmentLocks',id,true);
+        if (!assessmentLock)
+          await saveDoc(conn,'assessmentLocks',id,{
+            ownerId:id,status:'Eligible',latestAssessmentId:'',earlyReassessmentAllowed:false,
+            createdAt:now,updatedAt:now
+          },null);
+      }
+      if (account.role === 'counselor') {
+        const department=str(prev.data.department,255);
+        if (!department) throw httpError(400,'counselor/missing-office','Counselor must have an assigned college/office.');
+        // DB-enforced uniqueness means two simultaneous approvals cannot activate competing counselors.
+        const aliases = counselorCollegeAliases(department);
+        const [[conflict] = []] = await conn.execute(
+          `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND counselor_id<>?`,
+          [...aliases, id]
+        );
+        if(conflict) throw httpError(409,'counselor/duplicate-office','Another active counselor is already assigned to this college/office.');
+        const [[assignment] = []] = await conn.execute('SELECT counselor_id FROM counselor_assignments WHERE counselor_id=? FOR UPDATE',[id]);
+        if (assignment) await conn.execute('UPDATE counselor_assignments SET department=?,active_department=?,active=1 WHERE counselor_id=?',[department,department.toLowerCase(),id]);
+        else await conn.execute('INSERT INTO counselor_assignments(counselor_id,department,active_department,active) VALUES(?,?,?,1)',[id,department,department.toLowerCase()]);
+        const directory = await row(conn,'counselorDirectory',id,true);
+        await saveDoc(conn,'counselorDirectory',id,{
+          ...directory?.data,counselorId:id,name:prev.data.name,email:account.email,department,
+          active:true,approvedBy:req.user.id,approvedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+        },directory);
+      }
+      await saveDoc(conn,'profiles',id,{...nextProfile,approvalStatus:'Approved',approvedBy:req.user.id,approvedAt:now,updatedAt:now},prev);
+      await conn.execute("UPDATE accounts SET approval_status='Approved' WHERE id=?",[id]);
+    });
+    res.json({ ok:true });
+  } catch(error) { if (error.code === 'ER_DUP_ENTRY') return next(httpError(409,'counselor/duplicate-office','Another active counselor is already assigned to this college/office.')); next(error); }
+});
+
+// MINDTRACK_REJECT_APPROVAL_V1
+app.post('/api/accounts/:id/reject', requireSession, requireAdmin, async (req,res,next) => {
+  try {
+    const id = str(req.params.id,128);
+    const reason = str(req.body?.reason,500);
+    if (!id) throw httpError(400,'account/missing-id','Account ID required.');
+    await transaction(async conn => {
+      const [[account] = []] = await conn.execute('SELECT * FROM accounts WHERE id=? FOR UPDATE',[id]);
+      if (!account) throw httpError(404,'account/not-found','Account not found.');
+      if (account.role === 'super_admin') throw httpError(403,'account/admin-protected','A Super Admin account cannot be rejected.');
+      if (account.approval_status !== 'Pending approval' || account.disabled)
+        throw httpError(409,'account/not-pending','Only pending, enabled accounts can be rejected.');
+      const prev = await row(conn,'profiles',id,true);
+      if (!prev) throw httpError(404,'profile/not-found','Account profile not found.');
+      const now = new Date().toISOString();
+      // Rejected registrations are preserved for the audit trail, never deleted.
+      await saveDoc(conn,'profiles',id,{...prev.data,approvalStatus:'Rejected',disabled:true,
+        rejectionReason:reason,rejectedBy:req.user.id,rejectedAt:now,updatedAt:now},prev);
+      await conn.execute("UPDATE accounts SET approval_status='Rejected', disabled=1 WHERE id=?",[id]);
+      await conn.execute('DELETE FROM sessions WHERE account_id=?',[id]);
+    });
+    res.json({ok:true,status:'Rejected'});
+  } catch (error) { next(error); }
+});
+
+const SERVER_TIMESTAMP = '__serverTimestamp';
+function resolveValues(value) {
+  if (Array.isArray(value)) return value.map(resolveValues);
+  if (value && typeof value === 'object') {
+    if (Object.keys(value).length===1 && value[SERVER_TIMESTAMP]===true) return new Date().toISOString();
+    return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,resolveValues(item)]));
+  }
+  return value;
+}
+async function authDocAccess(conn,user,collection,id,action,before,after,lookup) {
+  return permitted({ conn,user,collection,id,action,before,after,lookup });
+}
+const checkCollection = (c,id) => {
+  if (!COLLECTIONS.has(c) || id && (!/^[A-Za-z0-9_:-]{1,128}$/.test(id))) throw httpError(400,'docs/invalid-path','Invalid data collection or document ID.');
+};
+app.get('/api/docs/get',async(req,res,next)=>{
+  try {
+    const collection=str(req.query.collection,80),id=str(req.query.id,128);
+    checkCollection(collection,id);
+    if (!id) throw httpError(400,'docs/missing-id','Document ID required.');
+    const found=await row(pool,collection,id);
+    const lookup=(c,i)=>row(pool,c,i);
+    // Existence of inaccessible records must not be disclosed.
+    if (found) requireAccess(await authDocAccess(pool,req.user,collection,id,'read',found.data,null,lookup));
+    else if (!req.user && collection !== 'counselorDirectory') throw httpError(401,'auth/session-expired','Sign in to continue.');
+    res.json(found ? { ...found, data: presentDocumentForUser(req.user, collection, found.data) } : { id, data:null, version:null });
+  } catch(err) { next(err); }
+});
+app.post('/api/docs/query',async(req,res,next)=>{
+  try {
+    const { collection, clauses=[] } = req.body || {};
+    checkCollection(collection);
+    if (!Array.isArray(clauses) || clauses.length>12) throw httpError(400,'docs/invalid-query','Invalid query.');
+    if (!req.user && collection !== 'counselorDirectory') throw httpError(401,'auth/session-expired','Sign in to continue.');
+    const [found]=await pool.execute('SELECT id,data,version FROM documents WHERE collection=? LIMIT 10000',[collection]);
+    const lookup=(c,i)=>row(pool,c,i);
+    const allowed=[];
+    for (const r of found) {
+      const data=typeof r.data==='string'?JSON.parse(r.data):r.data;
+      if(await authDocAccess(pool,req.user,collection,r.id,'read',data,null,lookup)) allowed.push({id:r.id,data:presentDocumentForUser(req.user,collection,data),version:Number(r.version)});
+    }
+    const comparisons=clauses.filter(x=>x.type==='where');
+    if(comparisons.some(x=>!['==','!=','<','<=','>','>='].includes(x.op)|| !/^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(x.field))) throw httpError(400,'docs/invalid-query','Invalid query condition.');
+    const filtered=allowed.filter(({data})=>comparisons.every(({field,op,value})=>{
+      const v=data[field];
+      if(op==='==') return v===value;
+      if(op==='!=') return v!==value;
+      if(op==='<') return v<value;
+      if(op==='<=') return v<=value;
+      if(op==='>') return v>value;
+      return v>=value;
+    }));
+    const sorting=clauses.filter(x=>x.type==='orderBy');
+    for(const o of sorting.reverse()) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(o.field)) throw httpError(400,'docs/invalid-query','Invalid order field.');
+      const factor=o.direction==='desc'?-1:1;
+      filtered.sort((a,b)=>factor*String(a.data[o.field]||'').localeCompare(String(b.data[o.field]||'')));
+    }
+    res.json({rows:filtered});
+  } catch(err) { next(err); }
+});
+// Counselor approval and repair run wholly on the server in a single SQL transaction.
+// This endpoint also reconciles legacy Approved transfers made by earlier versions.
+app.post('/api/transfers/apply',requireSession,async(req,res,next)=>{
+  try {
+    const transferId = str(req.body?.transferId,128);
+    const result = await transaction(conn => applyCounselorTransfer(conn, {
+      transferId, actor:req.user, row, saveDoc,
+    }));
+    res.json(result);
+  } catch(error) {
+    if (error.code === 'ER_DUP_ENTRY' || error.code === 'ER_LOCK_DEADLOCK')
+      return next(httpError(409,'transfer/conflict','A transfer or booking changed. Please retry.'));
+    next(error);
+  }
+});
+
+app.post('/api/docs/commit',requireSession,async(req,res,next)=>{
+  try {
+    const { operations, reads=[] }=req.body||{};
+    if(!Array.isArray(operations)||operations.length<1||operations.length>60||!Array.isArray(reads)||reads.length>80) throw httpError(400,'docs/invalid-batch','Invalid document batch.');
+    await transaction(async conn=>{
+      const beforeMap=new Map(), afterMap=new Map(), allDocs=new Set();
+      for (const entry of [...reads,...operations]) {
+        checkCollection(entry.collection,entry.id);
+        if(!entry.id) throw httpError(400,'docs/missing-id','Document ID is required.');
+        allDocs.add(`${entry.collection}/${entry.id}`);
+      }
+      const sorted=[...allDocs].sort();
+      for (const key of sorted) {
+        const slash=key.indexOf('/');
+        const c=key.slice(0,slash),id=key.slice(slash+1);
+        const previous=await row(conn,c,id,true);
+        beforeMap.set(key,previous);
+        afterMap.set(key,previous?.data || null);
+      }
+      for (const read of reads) {
+        const old=beforeMap.get(`${read.collection}/${read.id}`);
+        if ((old?.version ?? null) !== (read.version ?? null)) throw httpError(409,'transaction/conflict','Record changed; please retry.');
+      }
+      for (const op of operations) {
+        if (!['set','update','delete'].includes(op.type)) throw httpError(400,'docs/invalid-operation','Invalid write operation.');
+        const key=`${op.collection}/${op.id}`;
+        const previous=afterMap.get(key);
+        if(op.type==='update' && !previous) throw httpError(404,'docs/not-found','Record no longer exists.');
+        if(op.type==='delete') afterMap.set(key,null);
+        else {
+          if(!op.data || typeof op.data !== 'object' || Array.isArray(op.data)) throw httpError(400,'docs/invalid-data','Invalid document data.');
+          afterMap.set(key,op.type==='set' && !op.merge ? resolveValues(op.data) : {...(previous||{}),...resolveValues(op.data)});
+        }
+      }
+      const lookup=async(c,id)=>{
+        const key=`${c}/${id}`;
+        if(afterMap.has(key)) return {id, data:afterMap.get(key)};
+        return row(conn,c,id);
+      };
+      for(const op of operations) {
+        const key=`${op.collection}/${op.id}`;
+        const before=beforeMap.get(key)?.data||null;
+        const after=afterMap.get(key);
+        const action=after===null?'delete':before===null?'create':'update';
+        requireAccess(await authDocAccess(conn,req.user,op.collection,op.id,action,before,after,lookup));
+        if(op.collection==='profiles' && after?.role!==before?.role) throw httpError(403,'permission-denied','Account roles cannot be changed in the browser.');
+      }
+      for(const key of sorted) {
+        if(!operations.some(op=>`${op.collection}/${op.id}`===key)) continue;
+        const slash=key.indexOf('/');
+        const c=key.slice(0,slash),id=key.slice(slash+1);
+        const old=beforeMap.get(key),value=afterMap.get(key);
+        if(value===null) await conn.execute('DELETE FROM documents WHERE collection=? AND id=?',[c,id]);
+        else await saveDoc(conn,c,id,value,old);
+        if(c==='profiles') {
+          if(value===null) {
+            await conn.execute('DELETE FROM accounts WHERE id=?',[id]);
+          } else {
+            await conn.execute('UPDATE accounts SET disabled=? WHERE id=?',[value.disabled?1:0,id]);
+          }
+        }
+        if(c==='counselorDirectory') {
+          const account=await getAccountById(conn,id);
+          if(value !== null && (!account || account.role!=='counselor' || account.approval_status!=='Approved')) throw httpError(400,'directory/invalid-counselor','Only approved counselor accounts may be activated.');
+          if(value===null) await conn.execute('DELETE FROM counselor_assignments WHERE counselor_id=?',[id]);
+          else {
+            const department=str(value.department,255);
+            // Legacy and renamed Tourism/Hospitality titles represent one college.
+            // Refuse to activate a second counselor under the other spelling.
+            if (value.active) {
+              const canonical = canonicalCollegeName(department);
+              const aliases = canonical === 'College of Tourism and Hospitality Management'
+                ? ['college of tourism and hospitality management', 'college of hospitality and tourism management']
+                : [department.toLowerCase()];
+              const [existingCounselors] = await conn.execute(
+                `SELECT counselor_id FROM counselor_assignments WHERE active=1 AND LOWER(department) IN (${aliases.map(() => '?').join(',')}) AND counselor_id<>? LIMIT 1`,
+                [...aliases, id]
+              );
+              if (existingCounselors.length) throw httpError(409,'counselor/duplicate-office',
+                'Another active Guidance Counselor is already assigned to this college.');
+            }
+            const activeDepartment=value.active?department.toLowerCase():null;
+            const [[previousAssignment] = []]=await conn.execute('SELECT counselor_id FROM counselor_assignments WHERE counselor_id=? FOR UPDATE',[id]);
+            if(previousAssignment) await conn.execute('UPDATE counselor_assignments SET department=?,active_department=?,active=? WHERE counselor_id=?',[department,activeDepartment,value.active?1:0,id]);
+            else await conn.execute('INSERT INTO counselor_assignments(counselor_id,department,active_department,active) VALUES(?,?,?,?)',[id,department,activeDepartment,value.active?1:0]);
+          }
+        }
+      }
+      // Server-owned status notifications, committed atomically with the status update.
+      await persistStatusNotifications(conn,req.user,beforeMap,afterMap,sorted);
+      await persistIncomingCounselorNotifications(conn,req.user,beforeMap,afterMap,sorted);
+    });
+    res.json({ ok:true });
+  } catch(error) {
+    if(error.code==='ER_DUP_ENTRY') return next(httpError(409,'transaction/conflict','Record already exists or a counselor is already active in that office.'));
+    next(error);
+  }
+});
+
+const __dirname=dirname(fileURLToPath(import.meta.url));
+const dist=join(__dirname,'../dist');
+if(existsSync(dist)) {
+  app.use(express.static(dist,{ maxAge:'1h', index:false }));
+  app.get(/^\/(?!api\/).*/,(_req,res)=>res.sendFile(join(dist,'index.html')));
+}
+app.use((error,req,res,_next)=>{
+  // Operational mail 503 responses contain vetted user-facing messages, not raw SMTP exceptions.
+  const safeMailError = error.status === 503 &&
+    ['mail/not-configured','mail/verification-delivery-failed','mail/gmail-delivery-failed'].includes(error.code);
+  if(error.status && (error.status<500 || safeMailError))
+    return res.status(error.status).json({error:error.message,code:error.code});
+  console.error('API error:',error);
+  res.status(500).json({error:'Server error. Please try again.',code:'server/error'});
+});
+export { app };

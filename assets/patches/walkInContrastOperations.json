@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "base": "MindTrack consolidated staging patch v2 (including Inventory UI follow-up)",
+  "modified": [
+    {
+      "path": "src/components/Layout.jsx",
+      "beforeSha256": "a1a6706d6dcfe625ead2d485c073abea3ec6f90dbbb40a0e7e22fdf8e2bd7e63",
+      "afterSha256": "06db9bd04534d8287d079ff324a171f806a71a6b32d8e8c30614497ce5fcdee4",
+      "changes": [
+        {
+          "from": 75,
+          "to": 76,
+          "lines": [
+            "    [\"/individual-inventory\", \"Walk-in Counseling\", FileText],"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "lines": [
+            "    [\"/individual-inventory\", \"Walk-in Counseling Cases\", FileText],"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/pages/counselor/IndividualInventory.jsx",
+      "beforeSha256": "d1c79f27eb2de1f403bed56b2a7d0a80f26750e3ff348338531ecfb09d7121e9",
+      "afterSha256": "d778354e73fd468832158b4d642c06d0b22e982ee06a9f04387c2f217bdd39d2",
+      "changes": [
+        {
+          "from": 88,
+          "to": 89,
+          "lines": [
+            "      setMessage(editingId ? 'Walk-in counseling entry updated successfully.' : 'New walk-in counseling entry saved successfully.');"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "lines": [
+            "    } catch(e) {setError(e?.message || 'Unable to save walk-in counseling entry.');}"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "lines": [
+            "    <div className=\"inventory-heading\"><div><h1>{isAdmin ? 'Walk-in Counseling Cases' : 'Walk-in Counseling'}</h1><p>{isAdmin ? 'Student details and counseling status only. Confidential counselor notes remain hidden.' : 'Private counselor records — available only to the currently assigned counselor.'}</p></div></div>",
+            "    <div className=\"inventory-tabs\" role=\"tablist\" aria-label=\"Walk-in Counseling sections\">"
+          ]
+        },
+        {
+          "from": 111,
+          "to": 112,
+          "lines": [
+            "      {!entries.loading && !entries.error && visible.length===0 && <p>No walk-in counseling entries match these filters.</p>}"
+          ]
+        },
+        {
+          "from": 117,
+          "to": 118,
+          "lines": [
+            "      <h2>{editingId?'Edit Walk-in Counseling Entry':'New Walk-in Counseling Entry'}</h2>"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 143,
+          "lines": [
+            "      <section className=\"inventory-modal panel\" role=\"dialog\" aria-modal=\"true\" aria-label={`Walk-in counseling details for ${selected.studentName}`}>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": "fc0e58a08df4df5f56c83fa8c66c08dfd794b3c0a171d529e3ffbc1bde6068f9",
+      "afterSha256": "a3e09153e6b31474a509c045e2303fb250693487678a866cb31c8244b6e63ffa",
+      "changes": [
+        {
+          "from": 20172,
+          "to": 20173,
+          "lines": [
+            "          [\"inventory\", \"Walk-in Counseling\"],"
+          ]
+        },
+        {
+          "from": 20256,
+          "to": 20257,
+          "lines": [
+            "          <h2>Walk-in Counseling — Aggregate Report</h2>"
+          ]
+        },
+        {
+          "from": 20258,
+          "to": 20259,
+          "lines": [
+            "          <div className=\"stat-grid\"><Stat title=\"Walk-in Counseling Cases\" tone=\"primary\" value={report.inventoryTotal||0} icon={<FileText />} /></div>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/theme.css",
+      "beforeSha256": "4377b24138a68ac5a2b2a200f95b13936b3ac998147a948683ac78d7be9db85f",
+      "afterSha256": "7105db397aa8a6faec34c07b89d5321f2f287ed56a2c64749271adaac94a3685",
+      "changes": [
+        {
+          "from": 406,
+          "to": 406,
+          "lines": [
+            "",
+            "/* WALK-IN / GLOBAL DARK-MODE ACCESSIBILITY — 2026-11-25",
+            "   Light text on actual dark MindTrack surfaces. Keep alert/status colors,",
+            "   gradients, light-only dialogs, and printed documents semantically distinct. */",
+            ":root[data-theme=\"dark\"] {",
+            "  --mt-text: #edf4ff;",
+            "  --mt-muted: #ccdaee;",
+            "  --theme-ink: #f1f6ff;",
+            "  --theme-subtle: #d0def0;",
+            "  --mt-heading-contrast: #f8fbff;",
+            "  --mt-body-contrast: #edf4ff;",
+            "  --mt-muted-contrast: #cddcf0;",
+            "  color-scheme: dark;",
+            "}",
+            "/* The entire protected workspace, across Student, Teaching, Non-teaching,",
+            "   Counselor and Super Admin roles, inherits pale readable text. */",
+            ":root[data-theme=\"dark\"] :is(.app-shell, .workspace, .app-shell .content, .app-shell .content .panel,",
+            "  .app-shell .content .card, .app-shell .content .dashboard-card,",
+            "  .app-shell .content .inventory-card, .app-shell .content .analytics-tab-panel,",
+            "  .app-shell .content .analytics-breakdown-panel,",
+            "  .app-shell .content .analytics-chart-panel) {",
+            "  color: #edf4ff;",
+            "}",
+            "/* Only ordinary copy (not colored chips, action buttons or gradient headings).",
+            "   These selectors cover text in nested forms, counts and report components. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(p, small, label, legend, dt, dd, li,",
+            "  figcaption, summary, caption, .helper-text, .field-help, .section-note,",
+            "  .analytics-section-note, .analytics-bar-label, .analytics-chart-category-label) {",
+            "  color: #dfebfb;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.panel, .card, .inventory-card,",
+            "  .analytics-tab-panel, .analytics-scope-card, .dashboard-card, .stat-card,",
+            "  .analytics-chart-panel, .analytics-breakdown-panel,",
+            "  .inventory-detail-grid > div) :is(span, strong, b, em):not(:where(.badge, .status, .status *, .badge *, button, button *,",
+            "    a, a *, .analytics-legend-dot, .analytics-color-swatch,",
+            "    .action-card-copy strong, .error-box *, .success-box *,",
+            "    .severity, .severity *, .priority, .priority *)) {",
+            "  color: #edf4ff !important;",
+            "  -webkit-text-fill-color: currentColor;",
+            "}",
+            "/* Keep light-on-dark text even when older styles hard-coded navy values. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.inventory-heading p,",
+            "  .inventory-card p, .inventory-card small, .inventory-modal p,",
+            "  .inventory-detail-grid p, .analytics-bar-value, .analytics-chart-value,",
+            "  .analytics-total, .inventory-report-count strong, .inventory-report-count span) {",
+            "  color: #f1f6ff !important;",
+            "  -webkit-text-fill-color: currentColor !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]),",
+            "  select, textarea) {",
+            "  background-color: #111d31;",
+            "  color: #f8fbff !important;",
+            "  -webkit-text-fill-color: #f8fbff !important;",
+            "  border-color: #617da4;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, textarea)::placeholder {",
+            "  color: #c9d8eb !important;",
+            "  opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, select, textarea):disabled {",
+            "  background-color: #293b52;",
+            "  color: #d7e2f0 !important;",
+            "  -webkit-text-fill-color: #d7e2f0 !important;",
+            "  opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(th, td) {",
+            "  color: #edf4ff;",
+            "  border-color: #546a88;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.sidebar, .topbar) :is(span, small, strong, label,",
+            "  .nav-link, .nav-link span) { color: #edf4ff; }",
+            "/* Registration and public screens are outside .app-shell. Match the dark surface",
+            "   without altering the light-only consent dialog or white printable slips. */",
+            ":root[data-theme=\"dark\"] :is(.auth-page, .mindtrack-registration, .mindtrack-privacy,",
+            "  .home-page) :is(p, small, label, legend, li, summary):not(:where(button *, a *)) {",
+            "  color: #dfebfb;",
+            "}",
+            "/* Preserve white text for filled dark buttons, and semantic chip colors. */",
+            ":root[data-theme=\"dark\"] :is(.app-shell .primary-button, .app-shell button.active,",
+            "  .app-shell .inventory-tabs button.active) { color: #ffffff !important;",
+            "  -webkit-text-fill-color: #ffffff !important; }",
+            "/* Print remains black-on-white even if dark mode is selected. */",
+            "@media print {",
+            "  :root[data-theme=\"dark\"] .app-shell .content :is(p, small, label, legend, dt,",
+            "    dd, li, span, strong, b, em, th, td) {",
+            "    color: #111827 !important;",
+            "    -webkit-text-fill-color: #111827 !important;",
+            "  }",
+            "}",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/individualInventoryReviewPatch.test.mjs",
+      "beforeSha256": "2f6003d3622f553b7f8b9f6f8da55e2575fde382bfdad21197e46ba192bac91c",
+      "afterSha256": "883f21a4ed0d662089b676ad5f66781d3b5b46db1301474239e17ab532ddcd39",
+      "changes": [
+        {
+          "from": 52,
+          "to": 53,
+          "lines": [
+            "  assert.match(layout,/\"\\/individual-inventory\", \"Walk-in Counseling\"/);"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/inventoryConsolidated2026.test.mjs",
+      "beforeSha256": "7dc7f301b5b813e965d7f3a4ab49e47f19973ecfa9990b5faaaafa1b75bb0fdf",
+      "afterSha256": "e8015cfea92efe66330501f1600e84f33de761a58d3da9a06b4eaf493553deb2",
+      "changes": [
+        {
+          "from": 40,
+          "to": 41,
+          "lines": [
+            " assert.match(app,/path=\"\\/individual-inventory\"/);assert.match(app,/Walk-in Counseling — Aggregate Report/);"
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "tests/walkInDarkContrast.test.mjs",
+      "asset": "assets/patches/walkInContrastNew/tests/walkInDarkContrast.test.mjs",
+      "sha256": "a2b5fd59ef9d782d365992629b8a4ec19617a087ac6d3f11c552aad98bef47fa"
+    }
+  ]
+}

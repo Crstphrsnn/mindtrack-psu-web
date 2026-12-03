@@ -1,0 +1,166 @@
+/* MindTrack v10 — Counselor-only dark-mode modal, buttons and icon contrast.
+   Deliberately scoped by account ROLE; works for counselors from every PSU college.
+   Must be imported AFTER theme.css and v9 stylesheet, if present. */
+
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] {
+  --mt10-surface: #172e4b;
+  --mt10-surface-alt: #203b5b;
+  --mt10-border: #587ba2;
+  --mt10-ink: #ecf6ff;
+  --mt10-muted: #c9e0f5;
+  --mt10-pale: #d9ebff;
+  --mt10-pale-ink: #14375f;
+  --mt10-accent: #98d8ff;
+}
+
+/* Request dialogs, session cards and detail rows share consistent dark surfaces. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal, .review-request-modal-header, .review-request-modal-body,
+  .review-request-modal-card, .mindtrack-session-card, .mindtrack-session-history,
+  .mindtrack-session-intro, .review-request-detail-item,
+  .mindtrack-followup-grid > div, .mindtrack-overview-actions
+) {
+  background: var(--mt10-surface) !important;
+  color: var(--mt10-ink) !important;
+  border-color: var(--mt10-border) !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-session-card, .review-request-detail-item, .mindtrack-followup-grid > div
+) { background: var(--mt10-surface-alt) !important; }
+
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-session-card, .review-request-modal-card, .review-request-detail-item,
+  .mindtrack-session-intro, .mindtrack-session-history
+) :is(p, span, strong, small, label, b, em, time, dt, dd, li):not(:where(
+  .status, .status *, .badge, .badge *, .severity, .severity *,
+  button, button *, .mindtrack-session-card-top > span
+)) {
+  color: var(--mt10-ink) !important;
+  -webkit-text-fill-color: var(--mt10-ink) !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal-subtitle, .mindtrack-session-intro p,
+  .mindtrack-session-card small, .review-request-detail-item small
+) {
+  color: var(--mt10-muted) !important;
+  -webkit-text-fill-color: var(--mt10-muted) !important;
+}
+
+/* Pale button/pill = dark ink. Blue/dark button = white ink.
+   Fixes the status chips, white buttons and unreadable session badges. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal .secondary-button,
+  .review-request-close-button,
+  .mindtrack-session-card-top > span,
+  .review-request-modal-title-row .status,
+  .mindtrack-session-history .status
+) {
+  background: var(--mt10-pale) !important;
+  color: var(--mt10-pale-ink) !important;
+  -webkit-text-fill-color: var(--mt10-pale-ink) !important;
+  border: 1px solid #8ebbe8 !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal .secondary-button,
+  .review-request-close-button
+):is(:hover, :focus-visible) {
+  background: #b6dcff !important;
+  color: #06274b !important;
+  -webkit-text-fill-color: #06274b !important;
+  outline-color: #ffda65;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal .primary-button, .review-request-modal .save-button
+) {
+  background: #2859bc !important;
+  color: white !important;
+  -webkit-text-fill-color: white !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal .primary-button, .review-request-modal .secondary-button,
+  .review-request-close-button
+) {
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .review-request-close-button {
+  position: relative;
+  z-index: 2;
+  min-width: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .review-request-modal-header-actions {
+  position: relative;
+  z-index: 2;
+}
+
+/* Blue gradient on Lucide outline ICONS in dark-colored counselor navigation/cards.
+   Preserve semantic alert and status icon colors, and keep icons on PALE backgrounds
+   solid dark blue for contrast. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .sidebar .nav-link, .topbar button,
+  .dashboard-card, .action-card,
+  .review-request-modal-card, .review-request-modal-header,
+  .mindtrack-session-card
+) svg.lucide:not(.mt10-icon-defs) {
+  color: #96cfff;
+  stroke: url(#mt10-counselor-blue-gradient);
+  stroke-width: 2.2;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .review-request-modal .secondary-button, .review-request-close-button,
+  .status, .badge, .severity, .mindtrack-session-card-top > span,
+  .success-box, .error-box
+) svg.lucide {
+  color: #17467b;
+  stroke: currentColor;
+}
+
+/* Leave light mode and other user roles unchanged. Keyboard focus remains visible. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(button, a, select, input):focus-visible {
+  outline: 3px solid #ffda65;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  :root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .review-request-modal-card,
+  :root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mindtrack-session-card {
+    padding: 14px;
+  }
+  :root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mindtrack-session-history-header {
+    flex-wrap: wrap;
+  }
+}
+
+/* Light chips that intentionally remain pale must use DARK text, never
+   inherit the generic dark-theme near-white foreground. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-session-intro > span,
+  .mindtrack-calendar-day small,
+  .mindtrack-calendar-day.selected small,
+  .mindtrack-calendar-day .mindtrack-session-count,
+  .mindtrack-schedule-stat .stat-count
+) {
+  background-color: #dceeff !important;
+  color: #123557 !important;
+  -webkit-text-fill-color: #123557 !important;
+  opacity: 1 !important;
+}
+/* When the intentionally pale day/summary panel survives an earlier stylesheet,
+   its text must remain navy and buttons must remain legible. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-calendar-board .mindtrack-calendar-weekday,
+  .mindtrack-calendar-shell .mindtrack-calendar-weekday
+) { color: #cfe6ff; -webkit-text-fill-color: #cfe6ff; }
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-session-intro > span,
+  .mindtrack-session-card-top > span,
+  .review-request-close-button
+) :is(svg, .lucide) {
+  stroke: #17467b !important;
+  color: #17467b !important;
+}

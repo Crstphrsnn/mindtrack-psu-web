@@ -1,0 +1,180 @@
+/* MindTrack v14 — dark-mode readability for Psychological Assessment Case modal.
+   Additive stylesheet only; loaded after the existing theme and earlier patches.
+   Light mode is left unchanged.
+*/
+
+:root[data-theme="dark"] {
+  --mt-v14-surface: #193250;
+  --mt-v14-surface-alt: #223b5b;
+  --mt-v14-border: #6e8eb4;
+  --mt-v14-text: #eef7ff;
+  --mt-v14-muted: #d2e7ff;
+  --mt-v14-ink: #123654;
+  --mt-v14-chip: #e9f3ff;
+  --mt-v14-chip-border: #97bbdf;
+}
+
+/* Main assessment review modal inside User Profile / Assessment Cases */
+:root[data-theme="dark"] .review-request-modal .assessment-history-review-body,
+:root[data-theme="dark"] .review-request-modal .assessment-user-history-card,
+:root[data-theme="dark"] .review-request-modal .assessment-selected-detail-card,
+:root[data-theme="dark"] .review-request-modal .assessment-answer-review-card,
+:root[data-theme="dark"] .review-request-modal .assessment-history-list,
+:root[data-theme="dark"] .review-request-modal .assessment-review-score-grid,
+:root[data-theme="dark"] .review-request-modal .assessment-answer-review {
+  color: var(--mt-v14-text) !important;
+}
+
+:root[data-theme="dark"] .review-request-modal :is(
+  .assessment-user-history-card,
+  .assessment-selected-detail-card,
+  .assessment-answer-review-card
+) {
+  background: var(--mt-v14-surface) !important;
+  border-color: var(--mt-v14-border) !important;
+}
+
+:root[data-theme="dark"] .review-request-modal :is(
+  .assessment-history-heading h3,
+  .assessment-selected-detail-heading h3,
+  .assessment-answer-review-heading h3
+) {
+  color: #f4fbff !important;
+  -webkit-text-fill-color: #f4fbff !important;
+}
+
+:root[data-theme="dark"] .review-request-modal :is(
+  .assessment-history-heading p,
+  .assessment-selected-detail-heading p,
+  .assessment-answer-review-heading p,
+  .assessment-answer-review-kicker,
+  .assessment-history-item small,
+  .assessment-history-open-label,
+  .profile-assessment-difficulty-row span,
+  .profile-assessment-choice-group p,
+  .profile-assessment-answer-group p
+) {
+  color: var(--mt-v14-muted) !important;
+  -webkit-text-fill-color: var(--mt-v14-muted) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* History cards on the left */
+:root[data-theme="dark"] .review-request-modal .assessment-history-item {
+  background: var(--mt-v14-surface-alt) !important;
+  border-color: var(--mt-v14-border) !important;
+  color: var(--mt-v14-text) !important;
+}
+:root[data-theme="dark"] .review-request-modal .assessment-history-item:hover,
+:root[data-theme="dark"] .review-request-modal .assessment-history-item.active {
+  background: #244266 !important;
+  border-color: #8eb3df !important;
+}
+:root[data-theme="dark"] .review-request-modal .assessment-history-item :is(strong, span):not(:where(
+  .priority, .priority *, .assessment-history-score-list > span
+)) {
+  color: var(--mt-v14-text) !important;
+  -webkit-text-fill-color: var(--mt-v14-text) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* Score chips were pale with pale text; keep pale chips but dark ink. */
+:root[data-theme="dark"] .review-request-modal .assessment-history-score-list > span,
+:root[data-theme="dark"] .review-request-modal .profile-assessment-score-list > span {
+  background: var(--mt-v14-chip) !important;
+  border: 1px solid var(--mt-v14-chip-border) !important;
+  color: var(--mt-v14-ink) !important;
+  -webkit-text-fill-color: var(--mt-v14-ink) !important;
+  text-shadow: none !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  font-weight: 750 !important;
+}
+
+/* Priority pills in assessment modal */
+:root[data-theme="dark"] .review-request-modal .assessment-history-item .priority,
+:root[data-theme="dark"] .review-request-modal .review-request-modal-header .priority {
+  text-shadow: none !important;
+}
+:root[data-theme="dark"] .review-request-modal :is(
+  .assessment-history-item .priority.mild,
+  .assessment-history-item .priority.minimal-none,
+  .assessment-history-item .priority.none,
+  .assessment-history-item .priority.no-assessment,
+  .review-request-modal-header .priority.mild,
+  .review-request-modal-header .priority.minimal-none,
+  .review-request-modal-header .priority.none,
+  .review-request-modal-header .priority.no-assessment
+) {
+  color: #17395c !important;
+  -webkit-text-fill-color: #17395c !important;
+}
+
+/* Selected assessment detail cards */
+:root[data-theme="dark"] .review-request-modal .review-request-detail-item {
+  background: var(--mt-v14-surface-alt) !important;
+  border-color: var(--mt-v14-border) !important;
+}
+:root[data-theme="dark"] .review-request-modal .review-request-detail-item :is(span, small, p) {
+  color: var(--mt-v14-muted) !important;
+  -webkit-text-fill-color: var(--mt-v14-muted) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .review-request-modal .review-request-detail-item strong,
+:root[data-theme="dark"] .review-request-modal .review-request-details-text,
+:root[data-theme="dark"] .review-request-modal .profile-assessment-difficulty-row strong {
+  color: var(--mt-v14-text) !important;
+  -webkit-text-fill-color: var(--mt-v14-text) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* Item-level answers section */
+:root[data-theme="dark"] .review-request-modal .profile-assessment-difficulty-row,
+:root[data-theme="dark"] .review-request-modal .profile-session-note-view,
+:root[data-theme="dark"] .review-request-modal .user-profile-empty {
+  background: var(--mt-v14-surface-alt) !important;
+  border-color: var(--mt-v14-border) !important;
+  color: var(--mt-v14-text) !important;
+}
+:root[data-theme="dark"] .review-request-modal .profile-assessment-answer-group,
+:root[data-theme="dark"] .review-request-modal .profile-assessment-choice-group {
+  background: transparent !important;
+  border-color: #56779d !important;
+}
+:root[data-theme="dark"] .review-request-modal :is(
+  .profile-assessment-answer-group h4,
+  .profile-assessment-choice-group h5,
+  .profile-assessment-answer-group strong,
+  .profile-assessment-choice-group strong,
+  .user-profile-empty,
+  .profile-session-note-view
+) {
+  color: var(--mt-v14-text) !important;
+  -webkit-text-fill-color: var(--mt-v14-text) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* Light chips inside answer groups (selected answers / choices) */
+:root[data-theme="dark"] .review-request-modal :is(
+  .profile-assessment-choice,
+  .profile-assessment-choice.selected,
+  .profile-assessment-choice.correct,
+  .profile-assessment-answer-value,
+  .profile-assessment-choice-value
+) {
+  background: var(--mt-v14-chip) !important;
+  border-color: var(--mt-v14-chip-border) !important;
+  color: var(--mt-v14-ink) !important;
+  -webkit-text-fill-color: var(--mt-v14-ink) !important;
+}
+
+@media (max-width: 900px) {
+  :root[data-theme="dark"] .review-request-modal .assessment-history-item {
+    gap: 10px;
+  }
+}

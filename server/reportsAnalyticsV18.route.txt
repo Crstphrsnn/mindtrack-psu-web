@@ -1,0 +1,57 @@
+// MINDTRACK_REPORTS_ANALYTICS_V18: authenticated server-side aggregate reports.
+// No individual case records, answers, free-text notes, or PII are returned.
+app.get('/api/reports/analytics', requireSession, async (req, res, next) => {
+  try {
+    if (!approved(req.user) || !['counselor', 'super_admin'].includes(req.user.role))
+      throw httpError(403, 'reports/forbidden', 'Reports are available only to Guidance Counselors and Super Admin.');
+
+    const names = ['assessments', 'consultations', 'referrals', 'transferRequests', 'individualInventory'];
+    const lookup = (collection, id) => row(pool, collection, id);
+    const profileCache = new Map();
+    const userProfile = async id => {
+      if (!id) return {};
+      if (!profileCache.has(id)) profileCache.set(id, (await row(pool, 'profiles', id))?.data || {});
+      return profileCache.get(id);
+    };
+    const readAuthorized = async collection => {
+      const [rows] = await pool.execute('SELECT id,data FROM documents WHERE collection=? LIMIT 10000', [collection]);
+      const included = [];
+      for (const raw of rows) {
+        const data = typeof raw.data === 'string' ? JSON.parse(raw.data) : raw.data;
+        if (!data || typeof data !== 'object') continue;
+        if (req.user.role === 'counselor') {
+          const allowed = await authDocAccess(pool, req.user, collection, raw.id, 'read', data, null, lookup);
+          if (!allowed) continue;
+          // Historical transferred-out cases remain readable in the case history,
+          // but never inflate a former counselor's *current* analytics.
+          if (['assessments', 'consultations'].includes(collection)) {
+            if (!data.ownerId || (await userProfile(data.ownerId)).assignedCounselorId !== req.user.id) continue;
+          }
+        }
+        // Pass only required report fields. Never pass free-text clinical data.
+        included.push({
+          ownerId: data.ownerId || '',
+          status: data.status || '', priority: data.priority || '', severity: data.severity || '',
+          role: data.role || '', department: data.department || '', college: data.college || '',
+          program: data.program || '', sex: data.sex || '', gender: data.gender || '',
+          urgency: data.urgency || '',
+          createdAt: data.createdAt || null, submittedAt: data.submittedAt || null,
+          yearLevel: data.slip?.yearLevel || data.yearLevel || '',
+          age: data.slip?.age ?? data.age ?? null,
+        });
+      }
+      return included;
+    };
+    const [assessments, consultations, referrals, transfers, inventory] = await Promise.all(names.map(readAuthorized));
+    for (const record of [...assessments, ...consultations]) await userProfile(record.ownerId);
+    const profilesById = Object.fromEntries([...profileCache.entries()].map(([id, profile]) => [id, {
+      role: profile.role || '', department: profile.department || '', program: profile.program || '',
+      gender: profile.gender || '', sex: profile.sex || '', assignedCounselorId: profile.assignedCounselorId || '',
+    }]));
+    const report = buildReportAnalyticsV18({ assessments, consultations, referrals, transfers, inventory, profilesById });
+    res.set('Cache-Control', 'no-store, private');
+    res.json({ report });
+  } catch (err) { next(err); }
+});
+// END MINDTRACK_REPORTS_ANALYTICS_V18
+

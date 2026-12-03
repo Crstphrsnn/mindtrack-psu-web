@@ -1,0 +1,56 @@
+/* Additional student/counselor PDF changes. Preserve existing theme tokens. */
+.mt-history-card, .individual-inventory .inventory-card { border-inline-start: 4px solid #64748b !important; }
+:is(.mt-history-card,.individual-inventory .inventory-card)[data-case-status="Terminated"] { border-inline-start-color:#16a34a !important; }
+:is(.mt-history-card,.individual-inventory .inventory-card)[data-case-status="Pending approval"] { border-inline-start-color:#d97706 !important; }
+:is(.mt-history-card,.individual-inventory .inventory-card):is([data-case-status="Scheduled for counseling"],[data-case-status="Rescheduled"]) { border-inline-start-color:#2563eb !important; }
+:is(.mt-history-card,.individual-inventory .inventory-card)[data-case-status="Follow-up Counseling"] { border-inline-start-color:#8b5cf6 !important; }
+.individual-inventory .mt-inventory-detail-modal { width:min(900px,94vw); max-width:900px; max-height:88dvh; overflow:auto; padding:clamp(14px,3vw,26px); }
+.individual-inventory .mt-inventory-detail-modal .inventory-modal-head { position:sticky; top:0; z-index:2; background:var(--theme-surface,#fff); padding:10px 0; gap:12px; }
+.individual-inventory .inventory-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.individual-inventory .inventory-detail-grid>div { padding:12px; border-radius:10px; }
+.mt-schedule-reminders { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; margin:18px 0; }
+.mt-reminder-card { border:1px solid #93c5fd; border-inline-start:4px solid #2563eb; background:#eff6ff; color:#172554; padding:16px; border-radius:12px; display:grid; gap:8px; }
+.mt-reminder-card h3,.mt-reminder-card p { margin:0; }
+.mt-reminder-overdue { background:#fff7ed; border-color:#f59e0b; color:#7c2d12; }
+.mt-transfer-confirm-backdrop { position:fixed; inset:0; z-index:10000; background:rgba(15,23,42,.65); display:grid; place-items:center; padding:20px; }
+.mt-transfer-confirm { width:min(100%,440px); box-sizing:border-box; padding:28px; border-radius:18px; background:var(--theme-surface,#fff); color:var(--theme-ink,#172554); display:grid; gap:14px; text-align:center; justify-items:center; box-shadow:0 18px 60px #0004; }
+.mt-transfer-confirm h2,.mt-transfer-confirm p { margin:0; color:inherit; }
+.mt-transfer-confirm svg { color:#16a34a; }
+.mt-transfer-confirm button { min-width:120px; }
+:root[data-theme="dark"] :is(.mt-history-card,.mt-reminder-card,.mt-transfer-confirm,.mt-inventory-detail-modal,.mt-inventory-detail-modal .inventory-modal-head) { background:#17273e !important; color:#edf5ff !important; }
+:root[data-theme="dark"] :is(.mt-history-card,.mt-reminder-card,.mt-transfer-confirm,.mt-inventory-detail-modal) :is(h2,h3,strong,p,small,label,summary,li) { color:#edf5ff !important; -webkit-text-fill-color:currentColor !important; }
+:root[data-theme="dark"] .mt-reminder-overdue { border-color:#fbbf24; }
+:root[data-theme="dark"] .mt-transfer-confirm svg { color:#86efac; }
+@media(max-width:600px) { .individual-inventory .inventory-detail-grid { grid-template-columns:1fr; } .mt-transfer-confirm { padding:20px; } }
+
+/* Native modal: top layer, independent scrolling and persistent controls. */
+dialog.mt-counselor-native-dialog:not([open]) { display:none !important; }
+dialog.mt-counselor-native-dialog { position:fixed !important; inset:0 !important; margin:auto !important; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:18px; color-scheme:light; }
+dialog.mt-counselor-native-dialog::backdrop { background:rgba(15,23,42,.68); }
+.individual-inventory dialog.mt-inventory-detail-modal[open] { display:flex !important; flex-direction:column; width:min(960px,calc(100vw - 32px)) !important; max-width:960px !important; height:min(780px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px) !important; padding:0 !important; overflow:hidden !important; background:#fff !important; color:#172554 !important; }
+.individual-inventory dialog.mt-inventory-detail-modal .inventory-modal-head { flex:none; position:static !important; margin:0 !important; padding:18px 22px !important; border-radius:0 !important; background:#f0f6ff !important; border-bottom:1px solid #cbd5e1; box-shadow:none; }
+.mt-inventory-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:20px 22px; }
+.mt-inventory-dialog-footer { flex:none; display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid #cbd5e1; background:#f8fafc; }
+.mt-inventory-status-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; border-radius:12px; padding:14px; }
+.mt-inventory-status-summary[data-case-status="Terminated"] { border-left-color:#16a34a; background:#f0fdf4; }
+.mt-inventory-status-summary[data-case-status="Pending approval"] { border-left-color:#d97706; background:#fffbeb; }
+.mt-inventory-status-summary small,.mt-inventory-status-summary strong { display:block; overflow-wrap:anywhere; }
+.mt-inventory-detail-section { margin-top:20px; }
+.mt-inventory-detail-section h3 { margin:0 0 10px; font-size:1rem; }
+.individual-inventory .mt-inventory-detail-section .inventory-detail-grid { margin:0; gap:10px; }
+.individual-inventory .mt-inventory-detail-section .inventory-detail-grid>div { background:#f8fafc; min-width:0; overflow-wrap:anywhere; }
+.mt-inventory-detail-section p { margin:5px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.mt-inventory-session-list { list-style:none; padding:0; display:grid; gap:8px; }
+.mt-inventory-session-list li { display:grid; gap:4px; border:1px solid #cbd5e1; border-radius:10px; padding:12px; }
+dialog.mt-transfer-confirm[open] { display:grid !important; width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:28px; }
+:root[data-theme="dark"] dialog.mt-counselor-native-dialog { color-scheme:dark; background:#17273e !important; color:#edf5ff !important; border-color:#475569; }
+:root[data-theme="dark"] .individual-inventory dialog.mt-inventory-detail-modal .inventory-modal-head,:root[data-theme="dark"] .mt-inventory-dialog-footer { background:#17273e !important; border-color:#475569; }
+:root[data-theme="dark"] .mt-inventory-status-summary,:root[data-theme="dark"] .individual-inventory .mt-inventory-detail-section .inventory-detail-grid>div,:root[data-theme="dark"] .mt-inventory-session-list li { background:#20344f !important; border-color:#526783; }
+:root[data-theme="dark"] .mt-counselor-native-dialog :is(h2,h3,strong,p,small,li,span) { color:#edf5ff !important; -webkit-text-fill-color:#edf5ff !important; }
+@media(max-width:650px) { .individual-inventory dialog.mt-inventory-detail-modal[open] { width:calc(100vw - 20px) !important; height:calc(100dvh - 20px); max-height:calc(100dvh - 20px) !important; } .mt-inventory-dialog-body { padding:14px; } .mt-inventory-dialog-footer { padding:10px 14px; } .mt-inventory-status-summary { grid-template-columns:1fr; } }
+
+/* V33: scoped schedule review labels; no changes to the existing calendar layout. */
+.mt33-calendar-review { display:inline-flex; align-items:center; align-self:flex-start; border:1px solid #e8bd75; background:#fff4df; color:#78420b; border-radius:6px; padding:3px 6px; font-size:.73rem; font-weight:700; line-height:1.25; }
+.mindtrack-calendar-day .mt33-calendar-review { max-width:100%; overflow-wrap:anywhere; }
+.mindtrack-schedule-tabs { flex-wrap:wrap; }
+@media (max-width:720px) { .mindtrack-calendar-day .mt33-calendar-review { font-size:.58rem; padding:2px 3px; } }

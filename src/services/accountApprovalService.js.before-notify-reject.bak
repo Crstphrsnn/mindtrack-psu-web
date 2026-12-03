@@ -1,0 +1,26 @@
+import { api } from './api';
+import { collection, getDocs, orderBy, query } from './mysqlData';
+import { db } from './mysqlData';
+import { requireCurrentProfile, requireRole, dispatchMindTrackEvent } from './firebaseData';
+
+export async function getMyAccountApprovalStatus() {
+  return String((await requireCurrentProfile()).approvalStatus || 'Pending approval');
+}
+export async function listAccountApprovalStatuses() {
+  await requireRole('super_admin');
+  const snap=await getDocs(query(collection(db,'profiles'),orderBy('createdAt','desc')));
+  return snap.docs.map(item=>({
+    user_id:item.id,status:item.data().approvalStatus||'Pending approval',
+    requested_at:item.data().createdAt||null,approved_at:item.data().approvedAt||null,
+  }));
+}
+export async function approveMindTrackAccount(userId) {
+  await requireRole('super_admin');
+  if(!userId) throw new Error('User ID is required.');
+  await api(`/accounts/${encodeURIComponent(userId)}/approve`,{method:'POST'});
+  dispatchMindTrackEvent('mindtrack:profiles-changed');
+  dispatchMindTrackEvent('mindtrack:account-approvals-changed');
+  dispatchMindTrackEvent('mindtrack:counselor-directory-changed');
+  dispatchMindTrackEvent('mindtrack:mysql-changed');
+  return true;
+}

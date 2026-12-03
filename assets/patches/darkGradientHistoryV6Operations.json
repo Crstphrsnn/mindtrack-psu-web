@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "modified": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": "423b375eb701a0732f50f9b457b41663f275ab5d086fb40c1762b132cf1e7698",
+      "afterSha256": "d8b24a5b9399c097089386e6ed1ee7e1cbad0c790e1ebb82f30ac05882edb912",
+      "changes": [
+        {
+          "from": 14007,
+          "to": 14007,
+          "lines": [
+            "  // Only an opaque, authorized counseling request ID enters the URL.",
+            "  const historyRequestIdFromUrl = readScreenId(location.search, 'history');"
+          ]
+        },
+        {
+          "from": 14227,
+          "to": 14227,
+          "lines": [
+            "  // Restore the Counseling History dialog after reload by resolving the",
+            "  // requested session against this role's authorized request collection.",
+            "  // No personal data or private notes are kept in browser storage or the URL.",
+            "  useEffect(() => {",
+            "    if (!historyRequestIdFromUrl) {",
+            "      setExpandedCounselingHistoryStudent(null);",
+            "      return;",
+            "    }",
+            "    if (rowsAreLoading(rows) || firstRowsError(rows)) return;",
+            "    const authorized = enrichedRows.find(row =>",
+            "      String(row.id) === historyRequestIdFromUrl &&",
+            "      counselingRequestIsTerminal(row.status)",
+            "    );",
+            "    if (authorized) {",
+            "      setExpandedCounselingHistoryStudent(",
+            "        authorized.ownerId || authorized.ownerName || authorized.id",
+            "      );",
+            "    } else {",
+            "      setExpandedCounselingHistoryStudent(null);",
+            "    }",
+            "  }, [historyRequestIdFromUrl, enrichedRows]);",
+            "",
+            "  function closeCounselingHistory() {",
+            "    setExpandedCounselingHistoryStudent(null);",
+            "    navigate(screenRouteWithParams(location, { history: null }), { replace: true });",
+            "  }",
+            ""
+          ]
+        },
+        {
+          "from": 15752,
+          "to": 15753,
+          "lines": [
+            "                        onClick={() => { setSelected(null); navigate(screenRouteWithParams(location, { request: null, history: group.rows[0].id }), { replace: true }); setExpandedCounselingHistoryStudent(group.key); }}>"
+          ]
+        },
+        {
+          "from": 15769,
+          "to": 15770,
+          "lines": [
+            "          <div className=\"mindtrack-history-screen-backdrop\" role=\"dialog\" aria-modal=\"true\" aria-label={`Counseling history for ${studentName}`} style={{position:\"fixed\",inset:0,zIndex:10000,background:\"rgba(11, 23, 50, 0.58)\",overflowY:\"auto\",display:\"flex\",alignItems:\"center\",justifyContent:\"center\",padding:\"24px\"}} onMouseDown={(event) => { if (event.target === event.currentTarget) closeCounselingHistory(); }}>"
+          ]
+        },
+        {
+          "from": 15777,
+          "to": 15778,
+          "lines": [
+            "                <button type=\"button\" className=\"secondary-button\" onClick={closeCounselingHistory}>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/theme.css",
+      "beforeSha256": "20dfae30476f5e0a4fe57cc9635c67a6b1c9f8525461c4bb6e57cb4c163b4693",
+      "afterSha256": "02f08ffe6e0b658901d47feb58b9a84fba93c1b1de2089d32fe4cd7c9aeefc82",
+      "changes": [
+        {
+          "from": 710,
+          "to": 710,
+          "lines": [
+            "",
+            "/* PATCH v6 — Dark mode: correct the *surface and text together*.",
+            "   Earlier global pale text left the Counseling Requests rows white, making",
+            "   student names/status almost invisible. Keep small text solid (not clipped). */",
+            ":root[data-theme=\"dark\"] {",
+            "  --mt-v6-row: #18314d;",
+            "  --mt-v6-row-border: #5a82ac;",
+            "  --mt-v6-main-text: #eaf5ff;",
+            "  --mt-v6-muted-text: #c5e2ff;",
+            "  --mt-v6-title-gradient: linear-gradient(100deg, #95e5ff 0%, #70c7ff 47%, #bedcff 100%);",
+            "}",
+            "",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .counseling-request-user-card,",
+            "  .counseling-request-user-request-card,",
+            "  .counseling-request-user-view,",
+            "  .counseling-request-list-card,",
+            "  .assessment-history-item,",
+            "  .review-request-detail-item,",
+            "  .mindtrack-history-screen-request,",
+            "  .inventory-detail-grid > div",
+            ") {",
+            "  background: var(--mt-v6-row) !important;",
+            "  border-color: var(--mt-v6-row-border) !important;",
+            "  color: var(--mt-v6-main-text) !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .counseling-request-user-card,",
+            "  .counseling-request-user-request-card,",
+            "  .counseling-request-user-view,",
+            "  .assessment-history-item,",
+            "  .review-request-detail-item",
+            ") :is(strong, b, small, span, p, label, dt, dd, li):not(:where(",
+            "  .badge, .badge *, .status, .status *, .severity, .severity *,",
+            "  .priority, .priority *, button, button *",
+            ")) {",
+            "  color: var(--mt-v6-main-text) !important;",
+            "  -webkit-text-fill-color: var(--mt-v6-main-text) !important;",
+            "  background-image: none !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .counseling-request-user-meta,",
+            "  .counseling-request-user-request-card small,",
+            "  .counseling-request-list-heading p,",
+            "  .counselor-filter-heading p,",
+            "  .review-request-modal-subtitle,",
+            "  .assessment-history-item small",
+            ") {",
+            "  color: var(--mt-v6-muted-text) !important;",
+            "  -webkit-text-fill-color: var(--mt-v6-muted-text) !important;",
+            "}",
+            "/* The history dialog is portaled directly under body; it may also have",
+            "   light-mode INLINE background styles which require explicit overrides. */",
+            ":root[data-theme=\"dark\"] :is(",
+            "  .mindtrack-history-screen,",
+            "  .mindtrack-history-screen-header,",
+            "  .mindtrack-history-screen-body,",
+            "  .mindtrack-history-screen-request",
+            ") {",
+            "  background-color: var(--mt-v6-row) !important;",
+            "  border-color: var(--mt-v6-row-border) !important;",
+            "  color: var(--mt-v6-main-text) !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .mindtrack-history-screen-request :is(",
+            "  strong, p, small, span",
+            "):not(:where(button, button *)) {",
+            "  color: var(--mt-v6-main-text) !important;",
+            "  -webkit-text-fill-color: var(--mt-v6-main-text) !important;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .counselor-filter-count {",
+            "  background-color: #294360 !important;",
+            "  border: 1px solid #5b80a9 !important;",
+            "}",
+            ":root[data-theme=\"dark\"] :is(",
+            "  .mindtrack-history-screen-count,",
+            "  .mindtrack-history-eyebrow,",
+            "  .counselor-filter-count",
+            ") {",
+            "  color: var(--mt-v6-muted-text) !important;",
+            "  -webkit-text-fill-color: var(--mt-v6-muted-text) !important;",
+            "}",
+            "/* Gradient-blue only for large headings: readability remains strong at",
+            "   phone sizes while ordinary text stays solid pale blue. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .page-title h1, .page-title h2, .counselor-filter-heading h2,",
+            "  .counseling-request-list-heading h2, .review-request-modal-title-row h2,",
+            "  .inventory-page-title, .analytics-panel h2, .panel > h2",
+            "),",
+            ":root[data-theme=\"dark\"] :is(",
+            "  .mindtrack-history-screen-header h2, .mindtrack-history-screen h2",
+            ") {",
+            "  color: #a6dbff !important; /* fallback for no background-clip support */",
+            "  background-image: var(--mt-v6-title-gradient) !important;",
+            "  background-clip: text !important;",
+            "  -webkit-background-clip: text !important;",
+            "  -webkit-text-fill-color: transparent !important;",
+            "}",
+            "/* Keep desktop/light-mode printing intact. */",
+            "@media print {",
+            "  :root[data-theme=\"dark\"] :is(.counseling-request-user-card,",
+            "    .counseling-request-user-request-card, .mindtrack-history-screen-request) {",
+            "    background: #ffffff !important;",
+            "    color: #111827 !important;",
+            "  }",
+            "  :root[data-theme=\"dark\"] :is(.counseling-request-user-card,",
+            "    .counseling-request-user-request-card, .mindtrack-history-screen-request)",
+            "  :is(strong, span, p, small) {",
+            "    color: #111827 !important;",
+            "    -webkit-text-fill-color: #111827 !important;",
+            "  }",
+            "}",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "path": "public/sw.js",
+      "beforeSha256": "98205e90758071e8320d509cad5e8ca0c17e43dacc9ebc9b90738dcb1b341d8e",
+      "afterSha256": "93b59b3d874eccd40d03b9d7fd9c6731fcfd25c672a4c6722be5925ea44ce317",
+      "changes": [
+        {
+          "from": 0,
+          "to": 2,
+          "lines": [
+            "const SHELL_CACHE = \"mindtrack-mysql-pwa-shell-v6\";",
+            "const RUNTIME_CACHE = \"mindtrack-mysql-pwa-runtime-v6\";"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/refreshDeepLinkDarkMode.test.mjs",
+      "beforeSha256": "7bc26e86464eaddf0a31cb4848c04f68e873c9ac5efba80de341cac79efbd69d",
+      "afterSha256": "880dfb4d58e4cbfda3743ea0dd46b69eba8e0b4c3b1ff8980ea5133695cd8d48",
+      "changes": [
+        {
+          "from": 68,
+          "to": 69,
+          "lines": [
+            "  assert.match(serviceWorker,/mindtrack-mysql-pwa-shell-v6/);"
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "tests/darkGradientHistoryV6.test.mjs",
+      "asset": "assets/patches/darkGradientHistoryV6New/tests/darkGradientHistoryV6.test.mjs",
+      "sha256": "46b2dd8f650f619d1e2132197f27dabe17af39332e1f43784c83873499533b9d"
+    }
+  ]
+}

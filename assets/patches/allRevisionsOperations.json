@@ -1,0 +1,577 @@
+{
+  "version": 1,
+  "base": "Previously installed MindTrack Individual Inventory + transfer + referral/email/idle/gender patches",
+  "modified": [
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": "308fa5734be230bd52feae9b51f694b4832708f33a21cd1eef76eb92239de62b",
+      "afterSha256": "fc0e58a08df4df5f56c83fa8c66c08dfd794b3c0a171d529e3ffbc1bde6068f9",
+      "changes": [
+        {
+          "from": 50,
+          "to": 50,
+          "lines": [
+            "  FileText,"
+          ]
+        },
+        {
+          "from": 16825,
+          "to": 16825,
+          "lines": [
+            "  // Inventory appointment rows are private to the current counselor and",
+            "  // appear beside normal counseling appointments, not in place of them.",
+            "  const inventoryAppointments = useRows(\"individualInventory\", { disabled:isSuperAdmin });",
+            ""
+          ]
+        },
+        {
+          "from": 16921,
+          "to": 16922,
+          "lines": [
+            "          transferredAssignedRows,",
+            "          inventoryAppointments.filter(row=>row.date && row.time &&",
+            "            [\"Scheduled for counseling\",\"Rescheduled\",\"Follow-up Counseling\"].includes(row.status))",
+            "            .map(row=>({",
+            "              id:`inventory-${row.id}`,inventoryEntryId:row.id,isInventory:true,",
+            "              ownerName:row.studentName,date:row.date,time:row.time,",
+            "              status:row.status,sessionNumber:row.sessionNumber,",
+            "              assignedCounselorId:user.id",
+            "            }))"
+          ]
+        },
+        {
+          "from": 17038,
+          "to": 17038,
+          "lines": [
+            "    if (row.isInventory) return [\"Scheduled for counseling\",\"Rescheduled\",\"Follow-up Counseling\"].includes(row.status);"
+          ]
+        },
+        {
+          "from": 17504,
+          "to": 17504,
+          "lines": [
+            "    if (appointment.isInventory) {",
+            "      navigate(\"/individual-inventory\", {state:{inventoryEntryId:appointment.inventoryEntryId}});",
+            "      return;",
+            "    }"
+          ]
+        },
+        {
+          "from": 20154,
+          "to": 20154,
+          "lines": [
+            "          [\"inventory\", \"Individual Inventory\"],"
+          ]
+        },
+        {
+          "from": 20234,
+          "to": 20234,
+          "lines": [
+            "",
+            "      <div className={`analytics-tab-panel ${activeReportTab === \"inventory\" ? \"active\" : \"\"}`}>",
+            "        <section className=\"panel inventory-reports-panel\">",
+            "          <h2>Individual Inventory — Aggregate Report</h2>",
+            "          <p>Counts by counseling status. Super Admin reports never include private notes or counseling documentation.</p>",
+            "          <div className=\"stat-grid\"><Stat title=\"Individual Inventory Cases\" tone=\"primary\" value={report.inventoryTotal||0} icon={<FileText />} /></div>",
+            "          <div className=\"inventory-report-counts\">",
+            "            {(report.inventoryBreakdown||[]).map(row=><div key={row.label} className=\"inventory-report-count\"><span>{row.label}</span><strong>{row.count}</strong></div>)}",
+            "          </div>",
+            "        </section>",
+            "      </div>"
+          ]
+        },
+        {
+          "from": 21513,
+          "to": 21514,
+          "lines": [
+            "                  element={<RoleProtected allowedRoles={[\"counselor\", \"super_admin\"]}><IndividualInventory /></RoleProtected>}"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/components/Layout.jsx",
+      "beforeSha256": "fff86bcafa63688bba5f135a59998976f7db02fe869ed3c6d1da3ebfd569eb64",
+      "afterSha256": "a1a6706d6dcfe625ead2d485c073abea3ec6f90dbbb40a0e7e22fdf8e2bd7e63",
+      "changes": [
+        {
+          "from": 90,
+          "to": 90,
+          "lines": [
+            "    [\"/individual-inventory\", \"Individual Inventory Cases\", FileText],"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/hooks/useReportsAnalytics.js",
+      "beforeSha256": "ef1d04046276ab442610d54eb3b1ea7835013ae46ae911ffddab590d0b939ffb",
+      "afterSha256": "56957a96ea663dd462cee4db1661e13bbb110721004c7f5e9dbf28e980b387ca",
+      "changes": [
+        {
+          "from": 11,
+          "to": 11,
+          "lines": [
+            "  inventoryTotal: 0,",
+            "  inventoryBreakdown: [],"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 88,
+          "lines": [
+            "        const [assessments, consultations, referrals, transfers, inventory] = await Promise.all(["
+          ]
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "lines": [
+            "          scopedRows(\"individualInventory\", profile),"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "lines": [
+            "          inventoryTotal: inventory.length,",
+            "          inventoryBreakdown: countBy(inventory, row=>row.status || 'Pending approval'),"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "lines": [
+            "    window.addEventListener(\"mindtrack:inventory-changed\", onChange);"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "lines": [
+            "      window.removeEventListener(\"mindtrack:inventory-changed\", onChange);"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/pages/counselor/IndividualInventory.jsx",
+      "beforeSha256": "30e7adf61bc36bc807bd974c87adcba35a163a7f5443923ed45c54945b28495f",
+      "afterSha256": "e8675c96bfb381b9786efb5fc6d433fa321aa173a8498a732b61ed3c3b4654fa",
+      "changes": [
+        {
+          "from": 0,
+          "to": 1,
+          "lines": [
+            "import { useLocation } from 'react-router-dom';",
+            "import { INVENTORY_STATUSES, APPOINTMENT_STATUSES } from '../../utils/inventoryStatus.mjs';",
+            "import React, { useEffect, useMemo, useState } from 'react';"
+          ]
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "lines": [
+            "  ['studentName','Name','text'], ['address','Address','text'], ['college','College / Office','text'], ['program','Course / Program','text'],"
+          ]
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "lines": [
+            "  const location = useLocation();"
+          ]
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "lines": [
+            "  const [filterCollege,setFilterCollege] = useState('');",
+            "  const [filterStatus,setFilterStatus] = useState('');"
+          ]
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "lines": [
+            "  const [form,setForm] = useState({ ...emptyInventoryForm(),studentId:'',status:'Pending approval',date:'',time:'' });"
+          ]
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "lines": [
+            "  useEffect(() => {",
+            "    const id=location.state?.inventoryEntryId;",
+            "    if (!id || entries.loading) return;",
+            "    const entry=entries.find(row=>row.id===id);",
+            "    if (entry) {setSelected(entry);setTab('entries');}",
+            "  },[location.state?.inventoryEntryId,entries.loading,entries.length]);",
+            "  const isAdmin = user?.role==='super_admin';",
+            "  const colleges = useMemo(() => [...new Set(entries.map(row=>row.college).filter(Boolean))].sort(),[entries]);"
+          ]
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "lines": [
+            "    (!filterCollege || row.college === filterCollege) &&",
+            "    (!filterStatus || (row.status||'Pending approval')===filterStatus) &&"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "lines": [
+            "  ), [entries,filterCollege,filterStatus,filterProgram,search,sort]);"
+          ]
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "lines": [
+            "  const beginNew = () => {setForm({...emptyInventoryForm(),studentId:'',status:'Pending approval',date:'',time:''});setEditingId('');setSelected(null);setError('');setMessage('');setTab('new');};"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "lines": [
+            "      college: row?.department || row?.college || previous.college,"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 65,
+          "lines": [
+            "    if (isAdmin || !canUpdate || busy) return;"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "lines": [
+            "      setEditingId('');setForm({...emptyInventoryForm(),studentId:'',status:'Pending approval',date:'',time:''});setTab('entries');"
+          ]
+        },
+        {
+          "from": 75,
+          "to": 76,
+          "lines": [
+            "    <div className=\"inventory-heading\"><div><h1>{isAdmin ? 'Individual Inventory Cases' : 'Individual Inventory'}</h1><p>{isAdmin ? 'Student details and counseling status only. Confidential counselor notes remain hidden.' : 'Private counselor records — available only to the currently assigned counselor.'}</p></div></div>"
+          ]
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "lines": [
+            "      {!isAdmin && <button type=\"button\" className={tab==='new'?'active':''} onClick={beginNew}>New Entry</button>}",
+            "      <button type=\"button\" className={tab==='entries'?'active':''} onClick={()=>{setTab('entries');setSelected(null);setError('');}}>{isAdmin ? 'All Cases' : 'My Entries'} ({entries.length})</button>"
+          ]
+        },
+        {
+          "from": 82,
+          "to": 83,
+          "lines": [
+            "    {(isAdmin || tab==='entries') ? <section className=\"panel\">"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "lines": [
+            "        {isAdmin && <label>College Filtering<select value={filterCollege} onChange={e=>setFilterCollege(e.target.value)}><option value=\"\">All Colleges</option>{colleges.map(c=><option key={c} value={c}>{c}</option>)}</select></label>}",
+            "        <label>All Statuses<select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}><option value=\"\">All statuses</option>{INVENTORY_STATUSES.map(status=><option key={status} value={status}>{status}</option>)}</select></label>"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 93,
+          "lines": [
+            "        <div><strong>{entry.studentName}</strong><p>{entry.college || 'College not specified'} · {entry.program || 'Program not provided'}</p><small>Status: {entry.status || 'Pending approval'}{entry.date && entry.time ? ` · ${entry.date} ${entry.time}` : ''}</small><small>Added: {dateText(entry.createdAt)}</small></div>"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "lines": [
+            "      <h3>Counseling Status</h3>",
+            "      <div className=\"inventory-status-controls\">",
+            "        <label>Select Status<select value={form.status||'Pending approval'} onChange={e=>setForm(old=>({...old,status:e.target.value,date:'',time:''}))}>{INVENTORY_STATUSES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>",
+            "        {APPOINTMENT_STATUSES.includes(form.status) && <>",
+            "          <label>Appointment Date<input aria-label=\"Appointment date\" required type=\"date\" value={form.date||''} onChange={e=>set('date',e.target.value)}/></label>",
+            "          <label>Appointment Time<input aria-label=\"Appointment time\" required type=\"time\" value={form.time||''} onChange={e=>set('time',e.target.value)}/></label>",
+            "        </>}",
+            "        {form.status==='Follow-up Counseling' && <p className=\"inventory-hint\">Saving a new follow-up schedule creates another numbered session. Previous sessions remain in history.</p>}",
+            "      </div>"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 113,
+          "lines": [
+            "        <p><strong>Status:</strong> {selected.status || 'Pending approval'} | <strong>Program:</strong> {selected.program || '—'} | <strong>Age:</strong> {selected.age || '—'} | <strong>Sex:</strong> {selected.sex || '—'}</p>"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "lines": [
+            "        {!isAdmin && <div className=\"inventory-detail-grid\">{NOTE_FIELDS.map(([key,label])=><div key={key}><strong>{label}</strong><p className=\"inventory-long-text\">{selected[key] || 'No entry'}</p></div>)}</div>}",
+            "        <h3>Session History</h3>",
+            "        {!isAdmin && Array.isArray(selected.sessionHistory) ? <ol>{selected.sessionHistory.map((item,i)=><li key={i}>{item.status} — {item.date||'No appointment'} {item.time||''} {item.sessionNumber ? `(Session ${item.sessionNumber})` : ''}</li>)}</ol> : <p>Private session history is not accessible in Super Admin view.</p>}",
+            "        {!isAdmin && <div className=\"inventory-actions\"><button type=\"button\" className=\"primary-button\" onClick={()=>beginEdit(selected)}>Edit Entry</button></div>}"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/pages/counselor/IndividualInventory.css",
+      "beforeSha256": "19137d78e318b2c15ebea99f9928b936c956ba7967756884da9cf5d591126cf1",
+      "afterSha256": "d306ffa16eec7349ee935262276a07a3d466691279fb6e82e958d1d44cbc3d8f",
+      "changes": [
+        {
+          "from": 25,
+          "to": 25,
+          "lines": [
+            ".individual-inventory .inventory-status-controls { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:24px; }",
+            ".individual-inventory .inventory-status-controls .inventory-hint { grid-column:1/-1; }",
+            ".inventory-reports-panel .inventory-report-counts { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:16px; }",
+            ".inventory-report-count { display:flex;justify-content:space-between;gap:10px;padding:16px;border-radius:10px;border:1px solid var(--theme-outline);background:var(--theme-surface);color:var(--theme-ink); }",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/services/individualInventoryService.js",
+      "beforeSha256": "7b8ac82d78c8fbacfaf1d19c88d36a217dd9bf36e637ac2ead6ac5c775d04666",
+      "afterSha256": "b7cc140bc10091d4039f23cc022c6660447f5adb9e41e8170890b361989dbc75",
+      "changes": [
+        {
+          "from": 0,
+          "to": 1,
+          "lines": [
+            "import { inventoryTransition } from '../utils/inventoryStatus.mjs';",
+            "import { addDoc, collection, doc, serverTimestamp, runTransaction, updateDoc } from './mysqlData';"
+          ]
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "lines": [
+            "  'studentName', 'address', 'college', 'program', 'age', 'sex', 'civilStatus', 'contactNumber',"
+          ]
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "lines": [
+            "    ...inventoryTransition(null,form),"
+          ]
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "lines": [
+            "  // Read and validate the current record inside an optimistic transaction. Linked",
+            "  // student and counselor ownership are immutable, enforced again on the server.",
+            "  const ref = doc(db,'individualInventory',recordId);",
+            "  await runTransaction(db, async tx => {",
+            "    const snap = await tx.get(ref);",
+            "    if (!snap.exists()) throw new Error('Inventory entry no longer exists.');",
+            "    const before = snap.data();",
+            "    const lifecycle = inventoryTransition(before, form);",
+            "    tx.update(ref, { ...mutable, ...lifecycle, updatedAt: serverTimestamp() });",
+            "  });"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/theme.css",
+      "beforeSha256": "a3d09413e9aecae90167d836e75c46c3ea8f27943dc00ccc21c4c8f0e8642829",
+      "afterSha256": "0232d4b96d6c336f350c9daa467bc307c7bd376f3a06c02dcb7443f47bea6fdf",
+      "changes": [
+        {
+          "from": 343,
+          "to": 343,
+          "lines": [
+            "/* CONSOLIDATED 2026: contrast and responsive PWA audit across roles */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.stat-card, .analytics-breakdown-row, .analytics-chart-row, .analytics-legend,",
+            "  .analytics-scope-card, .inventory-report-count, .inventory-card, .inventory-modal, .panel) :is(strong, b, small, span, p, td, dt, dd) {",
+            "  color: var(--mt-heading-contrast);",
+            "  -webkit-text-fill-color: currentColor;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.stat-card, .analytics-bar-value, .analytics-chart-value,",
+            "  .analytics-total, .inventory-report-count strong) { color:#f8fafc !important; -webkit-text-fill-color:#f8fafc !important; }",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.stat-card, .inventory-report-count, .inventory-card, .inventory-modal) {",
+            "  background:var(--theme-surface); border-color:var(--theme-outline);",
+            "}",
+            ":root[data-theme=\"dark\"] :is(.inventory-tabs button.active, .primary-button, button.active) { color:#fff; -webkit-text-fill-color:#fff; }",
+            ":root[data-theme=\"dark\"] :is(.error-box,.success-box,.notice) { color:#f8fafc; -webkit-text-fill-color:currentColor; }",
+            ":root[data-theme] :is(button, input, textarea, select, a):focus-visible { outline:3px solid #f7c948; outline-offset:2px; }",
+            "@media (max-width: 760px) {",
+            "  .app-shell { min-width:0 !important; width:100%; }",
+            "  .workspace, .content, .panel, .app-shell .content { min-width:0 !important; max-width:100%; }",
+            "  .app-shell .content { overflow-wrap:anywhere; }",
+            "  .app-shell .content :is(table, .table-responsive, .analytics-chart, .scroll-table) { max-width:100%; }",
+            "  .app-shell .content :is(.stat-grid, .analytics-summary-grid) { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }",
+            "  .app-shell .content :is(input, select, textarea) { max-width:100%; font-size:16px; }",
+            "}",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "path": "server/security.js",
+      "beforeSha256": "0446ae3a110c7d4b6cec7248e7b9f4bd0ba2830f4a03746702783203b92f6325",
+      "afterSha256": "3f33713654f944f0e2d282c00d9483b4fc36272b88fa9f205137b030594a8632",
+      "changes": [
+        {
+          "from": 0,
+          "to": 0,
+          "lines": [
+            "import { validateInventoryTransition, INVENTORY_STATUSES } from '../src/utils/inventoryStatus.mjs';"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "lines": [
+            "      // Admin can see ONLY the server-redacted case overview, not confidential notes.",
+            "      // Counselor access follows current assignment; transfers revoke old editing access.",
+            "      if (action === 'read' && isAdmin) return true;"
+          ]
+        },
+        {
+          "from": 147,
+          "to": 148,
+          "lines": [
+            "          'studentName','address','college','program','age','sex','civilStatus','contactNumber',"
+          ]
+        },
+        {
+          "from": 149,
+          "to": 150,
+          "lines": [
+            "          'emergencyRelationship','caseHistory','sessionSummary','counselorObservation','recommendations',",
+            "          'status','date','time','sessionNumber','sessionHistory']);"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 154,
+          "lines": [
+            "          !['sessionNumber','sessionHistory'].includes(key) && (typeof value !== 'string' || value.length > (['caseHistory','sessionSummary','counselorObservation','recommendations'].includes(key) ? 5000 : 300)))) return false;",
+            "        if (after?.createdById !== user.id || !after?.studentName?.trim() || !validateInventoryTransition(null,after)) return false;"
+          ]
+        },
+        {
+          "from": 159,
+          "to": 160,
+          "lines": [
+            "        'studentName','address','college','program','age','sex','civilStatus','contactNumber',"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 163,
+          "lines": [
+            "        'recommendations','status','date','time','sessionNumber','sessionHistory','updatedAt'"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 166,
+          "lines": [
+            "        keysOnly(before,after,editable) && String(after.studentName || '').trim().length >= 2 &&",
+            "        validateInventoryTransition(before,after);"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "server/adminAssessmentView.js",
+      "beforeSha256": "fda9d45d742c84e19ecc41debb291dc985c826e508bcbea1f4d91b983a8999fb",
+      "afterSha256": "e068673b6b6220a4026032a0d8ade089809345ce19201d9650586ec25801c364",
+      "changes": [
+        {
+          "from": 60,
+          "to": 60,
+          "lines": [
+            "export function adminInventoryView(doc) {",
+            "  if (!doc || typeof doc !== 'object') return doc;",
+            "  // Explicit allowlist. Never expose clinical narrative or session notes.",
+            "  const fields = ['studentId','studentName','college','program','age','sex','civilStatus',",
+            "    'status','date','time','sessionNumber','createdAt','updatedAt'];",
+            "  return Object.fromEntries(fields.filter(key => Object.hasOwn(doc,key)).map(key=>[key,doc[key]]));",
+            "}"
+          ]
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "lines": [
+            "  if (user?.role === 'super_admin' && collection === 'individualInventory') return adminInventoryView(data);"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/individualInventoryReviewPatch.test.mjs",
+      "beforeSha256": "a46c4435f1ad79e859e57e3cbebb2123f6662de4359c6caf97ef9f410254c0d2",
+      "afterSha256": "2f6003d3622f553b7f8b9f6f8da55e2575fde382bfdad21197e46ba192bac91c",
+      "changes": [
+        {
+          "from": 16,
+          "to": 17,
+          "lines": [
+            " studentName:'Student Sample',program:'BSIT',status:'Pending approval',date:'',time:'',sessionNumber:0,sessionHistory:[{status:'Pending approval',date:'',time:'',sessionNumber:0,createdAt:'2026-11-24T00:00:00Z'}],caseHistory:'PRIVATE',sessionSummary:'PRIVATE',counselorObservation:'SECRET',recommendations:'PRIVATE'};"
+          ]
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "lines": [
+            "test('Inventory restricts non-counselors while permitting redacted admin reading',async()=>{"
+          ]
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "lines": [
+            "    assert.equal(await allowed(account,'read',valid,null),account.role==='super_admin');"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 51,
+          "lines": [
+            "test('Inventory sidebar, role-scoped routes, linked profiles, filters and counseling notes are available',()=>{"
+          ]
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "lines": [
+            "  assert.match(app,/allowedRoles=\\{\\[\"counselor\", \"super_admin\"\\]\\}/);"
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "src/utils/inventoryStatus.mjs",
+      "asset": "assets/patches/allRevisionsNew/src/utils/inventoryStatus.mjs",
+      "sha256": "352145152b523fa779f6bf5ea913e0ff915d44913681ebe2833cceade1d1a6f1"
+    },
+    {
+      "path": "tests/inventoryConsolidated2026.test.mjs",
+      "asset": "assets/patches/allRevisionsNew/tests/inventoryConsolidated2026.test.mjs",
+      "sha256": "7dc7f301b5b813e965d7f3a4ab49e47f19973ecfa9990b5faaaafa1b75bb0fdf"
+    }
+  ]
+}

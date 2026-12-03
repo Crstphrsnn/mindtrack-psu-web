@@ -1,0 +1,261 @@
+--- a/server/app.js
++++ b/server/app.js
+@@ -132,10 +132,23 @@
+     if (!p.privacyConsent?.accepted || p.privacyConsent.version !== PRIVACY_NOTICE_VERSION) throw httpError(400,'auth/privacy-consent','You must accept the current Privacy Notice.');
+     const password = String(p.password || '');
+     if (Buffer.byteLength(password,'utf8') < 8 || Buffer.byteLength(password,'utf8') > 72) throw httpError(400,'auth/weak-password','Password must be 8 to 72 bytes.');
++    // Resolve the counselor from the trusted DB, not the user's form fields.
++    // Student registration may remain pending while the college has no active counselor.
++    let studentCounselor = null;
+     if (p.role === 'student') {
+-      const [[dir] = []] = await pool.execute('SELECT active FROM counselor_assignments WHERE counselor_id=? AND active=1', [str(p.assignedCounselorId)]);
+-      const c = await row(pool,'counselorDirectory',str(p.assignedCounselorId));
+-      if (!dir || c?.data?.department !== str(p.department)) throw httpError(400,'auth/counselor-required','Choose the active counselor for your college.');
++      const department = str(p.department,255);
++      const [assignments] = await pool.execute(
++        'SELECT counselor_id FROM counselor_assignments WHERE active_department=? AND active=1 LIMIT 2',
++        [department.toLowerCase()]
++      );
++      if (assignments.length > 1) throw httpError(409,'auth/duplicate-counselor','Multiple active counselors are configured for this college.');
++      if (assignments.length === 1) {
++        const counselorId = assignments[0].counselor_id;
++        const directory = await row(pool,'counselorDirectory',counselorId);
++        if (!directory?.data?.active || directory.data.department !== department || !str(directory.data.name))
++          throw httpError(409,'auth/counselor-directory-incomplete','The active counselor directory needs Super Admin review.');
++        studentCounselor = { id:counselorId, name:str(directory.data.name,255), department };
++      }
+     }
+     const id = randomUUID(), pwdHash = await bcrypt.hash(password, 12);
+     const token = await transaction(async conn => {
+@@ -143,9 +156,9 @@
+       const now = new Date().toISOString();
+       await saveDoc(conn,'profiles',id,{
+         name: str(p.name,255),email,role:p.role,department:str(p.department,255),program:p.role === 'student' ? str(p.program,255):'',
+-        assignedCounselorId:p.role === 'student' ? str(p.assignedCounselorId):'',
+-        assignedCounselorName:p.role === 'student' ? str(p.assignedCounselorName,255):'',
+-        assignedCounselorDepartment:p.role === 'student' ? str(p.assignedCounselorDepartment,255):'',
++        assignedCounselorId:p.role === 'student' ? studentCounselor?.id || '' : '',
++        assignedCounselorName:p.role === 'student' ? studentCounselor?.name || '' : '',
++        assignedCounselorDepartment:p.role === 'student' ? studentCounselor?.department || '' : '',
+         userNumber:str(p.userNumber,60),gender:p.gender,active:true,disabled:false,approvalStatus:'Pending approval',createdAt:now,updatedAt:now,
+       });
+       await saveDoc(conn,'privateProfiles',id,{
+@@ -285,6 +298,38 @@
+       if (!account) throw httpError(404,'account/not-found','Account not found.');
+       const prev = await row(conn,'profiles',id,true);
+       if (!prev) throw httpError(404,'profile/not-found','Account profile not found.');
++      // Do not activate a counselor directory entry before email verification.
++      if (account.role === 'counselor' && !account.email_verified_at)
++        throw httpError(409,'counselor/email-not-verified','Verify the counselor PSU email before approval.');
++      let nextProfile = { ...prev.data };
++      const now=new Date().toISOString();
++      if (account.role === 'student') {
++        const department=str(prev.data.department,255);
++        const [assignments] = await conn.execute(
++          'SELECT counselor_id FROM counselor_assignments WHERE active_department=? AND active=1 LIMIT 2 FOR UPDATE',
++          [department.toLowerCase()]
++        );
++        if (assignments.length !== 1)
++          throw httpError(409,'student/counselor-unavailable','Approve one verified Guidance Counselor for this college before approving the student.');
++        const counselorId=assignments[0].counselor_id;
++        const directory=await row(conn,'counselorDirectory',counselorId);
++        const counselorAccount=await getAccountById(conn,counselorId);
++        if (!directory?.data?.active || directory.data.department !== department || !str(directory.data.name) ||
++            !counselorAccount || counselorAccount.role !== 'counselor' ||
++            counselorAccount.approval_status !== 'Approved' || !counselorAccount.email_verified_at || counselorAccount.disabled)
++          throw httpError(409,'student/counselor-unavailable','Assigned counselor is not verified and approved yet.');
++        nextProfile={...nextProfile,
++          assignedCounselorId:counselorId,
++          assignedCounselorName:str(directory.data.name,255),
++          assignedCounselorDepartment:department};
++        // Initialize the lock once, without resetting earlier assessments.
++        const assessmentLock=await row(conn,'assessmentLocks',id,true);
++        if (!assessmentLock)
++          await saveDoc(conn,'assessmentLocks',id,{
++            ownerId:id,status:'Eligible',latestAssessmentId:'',earlyReassessmentAllowed:false,
++            createdAt:now,updatedAt:now
++          },null);
++      }
+       if (account.role === 'counselor') {
+         const department=str(prev.data.department,255);
+         if (!department) throw httpError(400,'counselor/missing-office','Counselor must have an assigned college/office.');
+@@ -300,8 +345,7 @@
+           active:true,approvedBy:req.user.id,approvedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+         },directory);
+       }
+-      const now=new Date().toISOString();
+-      await saveDoc(conn,'profiles',id,{...prev.data,approvalStatus:'Approved',approvedBy:req.user.id,approvedAt:now,updatedAt:now},prev);
++      await saveDoc(conn,'profiles',id,{...nextProfile,approvalStatus:'Approved',approvedBy:req.user.id,approvedAt:now,updatedAt:now},prev);
+       await conn.execute("UPDATE accounts SET approval_status='Approved' WHERE id=?",[id]);
+     });
+     res.json({ ok:true });
+--- a/src/pages/auth/Register.jsx
++++ b/src/pages/auth/Register.jsx
+@@ -857,17 +857,9 @@
+         );
+ 
+ 
+-      if (
+-        matchingStudentCounselors.length ===
+-        0
+-      ) {
+-
+-        setError(
+-          `No active Guidance Counselor is assigned to ${registrationDepartment}. Please contact the Super Admin before registering.`
+-        );
+-
+-        return;
+-      }
++      // A student may submit registration before the college's counselor is
++      // activated. Approval remains pending; the server assigns an active,
++      // verified counselor when the Super Admin approves the student.
+ 
+ 
+       if (
+@@ -884,42 +876,20 @@
+ 
+ 
+       const assignedStudentCounselor =
+-        matchingStudentCounselors[0];
+-
+-
+-      selectedCounselorId =
+-        String(
+-          assignedStudentCounselor.counselorId ||
+-          assignedStudentCounselor.id ||
+-          ""
++        matchingStudentCounselors[0] || null;
++
++      if (assignedStudentCounselor) {
++        selectedCounselorId = String(
++          assignedStudentCounselor.counselorId || assignedStudentCounselor.id || ""
+         ).trim();
+-
+-
+-      selectedCounselorName =
+-        String(
+-          assignedStudentCounselor.name ||
+-          ""
++        selectedCounselorName = String(assignedStudentCounselor.name || "").trim();
++        selectedCounselorDepartment = String(
++          assignedStudentCounselor.department || ""
+         ).trim();
+-
+-
+-      selectedCounselorDepartment =
+-        String(
+-          assignedStudentCounselor.department ||
+-          ""
+-        ).trim();
+-
+-
+-      if (
+-        !selectedCounselorId ||
+-        !selectedCounselorName ||
+-        !selectedCounselorDepartment
+-      ) {
+-
+-        setError(
+-          "The counselor assigned to the selected college has an incomplete counselor-directory record."
+-        );
+-
+-        return;
++        if (!selectedCounselorId || !selectedCounselorName || !selectedCounselorDepartment) {
++          setError("The counselor assigned to the selected college has an incomplete counselor-directory record.");
++          return;
++        }
+       }
+ 
+     }
+@@ -1459,7 +1429,7 @@
+                                 : studentDepartmentCounselors.length >
+                                     1
+                                   ? "Multiple active counselors are configured for this college. Please contact the Super Admin."
+-                                  : "No active Guidance Counselor is configured for this college. Please contact the Super Admin."
++                                  : "No active Guidance Counselor yet. You may register, but Super Admin approval must wait until a verified Guidance Counselor is assigned to this college."
+                         }
+                       </span>
+ 
+--- a/src/services/assessmentCaseService.js
++++ b/src/services/assessmentCaseService.js
+@@ -1,4 +1,4 @@
+-import { deleteDoc, doc, getDoc, serverTimestamp, updateDoc } from "./mysqlData";
++import { deleteDoc, doc, getDoc, runTransaction, serverTimestamp, updateDoc } from "./mysqlData";
+ import { db } from "./mysqlData";
+ import { requireRole, dispatchMindTrackEvent } from "./firebaseData";
+ 
+@@ -12,25 +12,47 @@
+ 
+ export async function updateAssessmentCase({ assessmentId, status, remarks = "" }) {
+   const reviewer = await requireRole(["counselor", "super_admin"]);
+-  const { ref, row } = await assessmentRef(assessmentId);
++  const { ref } = await assessmentRef(assessmentId);
+   const cleanStatus = String(status || "").trim();
+-  if (!cleanStatus) throw new Error("Assessment status is required.");
+-  await updateDoc(ref, {
+-    status: cleanStatus,
+-    counselorRemarks: String(remarks || ""),
+-    reviewed: true,
+-    reviewedById: reviewer.id,
+-    reviewedByName: reviewer.name || "",
+-    reviewedByRole: reviewer.role,
+-    updatedAt: serverTimestamp(),
+-  });
+-  if (["Concluded", "Completed", "Closed"].includes(cleanStatus)) {
+-    await updateDoc(doc(db, "assessmentLocks", row.ownerId), {
++  const finalStatuses = [
++    "Counseling is recommended",
++    "Counseling is optional",
++    "Counseling can be availed voluntarily",
++  ];
++  if (!finalStatuses.includes(cleanStatus)) throw new Error("Choose a valid final assessment status.");
++
++  // Finalizing the case and releasing its eligibility lock MUST be atomic.
++  // Never swallow lock errors: doing so leaves students unable to retake.
++  await runTransaction(db, async tx => {
++    const current = await tx.get(ref);
++    if (!current.exists()) throw new Error("Assessment case was not found.");
++    const record = current.data();
++    if (record.status !== "For review") throw new Error("This assessment has already been finalized.");
++    if (!record.ownerId) throw new Error("Assessment has no student owner.");
++    const lockRef = doc(db, "assessmentLocks", record.ownerId);
++    const lockSnap = await tx.get(lockRef);
++    if (!lockSnap.exists()) throw new Error("Assessment eligibility record is missing. Ask the Super Admin to initialize it.");
++    const lock = lockSnap.data();
++    if (lock.latestAssessmentId && lock.latestAssessmentId !== assessmentId)
++      throw new Error("This is not the student's latest assessment; eligibility was not changed.");
++    if (lock.status !== "Active")
++      throw new Error("The student assessment lock is not active. Please contact the Super Admin.");
++
++    tx.update(ref, {
++      status: cleanStatus,
++      counselorRemarks: String(remarks || ""),
++      reviewed: true,
++      reviewedById: reviewer.id,
++      reviewedByName: reviewer.name || "",
++      reviewedByRole: reviewer.role,
++      updatedAt: serverTimestamp(),
++    });
++    tx.update(lockRef, {
+       status: "Concluded",
+       concludedAt: serverTimestamp(),
+       updatedAt: serverTimestamp(),
+-    }).catch(() => {});
+-  }
++    });
++  });
+   dispatchMindTrackEvent("mindtrack:assessments-changed");
+   return true;
+ }
+--- a/src/services/assessmentService.js
++++ b/src/services/assessmentService.js
+@@ -18,7 +18,8 @@
+   await runTransaction(db, async tx => {
+     const lockSnap = await tx.get(lockRef);
+     const lock = lockSnap.exists() ? lockSnap.data() : null;
+-    if (lock && !lock.earlyReassessmentAllowed && !["Eligible", "Concluded", "Completed"].includes(lock.status)) {
++    if (!lock) throw new Error("Assessment eligibility has not been initialized. Contact the Super Admin.");
++    if (!["Eligible", "Concluded", "Completed"].includes(lock.status)) {
+       throw new Error("You already have an active psychological assessment.");
+     }
+     tx.set(assessmentRef, {

@@ -1,0 +1,207 @@
+[
+  {
+    "path": "server/app.js",
+    "old": "import { matchWalkInIdentity, normalizedWalkInNumber, safeWalkInPreview } from './walkInIdentity.mjs';",
+    "new": "import { matchWalkInIdentity, normalizedWalkInNumber, safeWalkInPreview } from './walkInIdentity.mjs';\nimport { verifiedWalkInMatchV19, walkInIsActiveV19, studentWalkInPreviewV19 } from './walkInAutoLinkV19.mjs';"
+  },
+  {
+    "path": "server/app.js",
+    "old": "      await conn.execute(\"UPDATE accounts SET approval_status='Approved' WHERE id=?\",[id]);",
+    "new": "      await conn.execute(\"UPDATE accounts SET approval_status='Approved' WHERE id=?\",[id]);\n      if (account.role === 'student') {\n        await reconcileStudentWalkInsV19(conn, id, {...nextProfile, email: account.email});\n      }"
+  },
+  {
+    "path": "server/app.js",
+    "old": "app.get('/api/walkin/links',requireSession,async(req,res,next)=>{",
+    "new": "// MINDTRACK_COMBINED_V19_AUTO_WALKIN_LINK\n// Idempotent: repairs legacy unlinked records on student approval and the student's\n// next authorized request. Writes only studentId/link audit fields, never clinical notes.\nasync function reconcileStudentWalkInsV19(conn, studentId, suppliedProfile = null) {\n  const account = await getAccountById(conn, studentId);\n  if (!account || account.role !== 'student' || !account.email_verified_at ||\n      account.approval_status !== 'Approved' || account.disabled) return [];\n  const profile = suppliedProfile || (await row(conn,'profiles',studentId))?.data;\n  if (!profile || profile.role !== 'student') return [];\n  const student = {...profile, email: account.email};\n  const [profileRows] = await conn.execute(\n    \"SELECT data FROM documents WHERE collection='profiles' LIMIT 10001\"\n  );\n  const numberCounts = new Map();\n  const tooManyProfiles = profileRows.length > 10000;\n  if (!tooManyProfiles) for (const entry of profileRows) {\n    const data = typeof entry.data === 'string' ? JSON.parse(entry.data) : entry.data;\n    if (data?.role !== 'student') continue;\n    const number = normalizedWalkInNumber(data.userNumber);\n    if (number) numberCounts.set(number, (numberCounts.get(number)||0)+1);\n  }\n  const duplicateNumbers = new Set([...numberCounts].filter(([,count])=>count>1).map(([key])=>key));\n  const [allRecords] = await conn.execute(\n    \"SELECT id,data FROM documents WHERE collection='individualInventory' ORDER BY id LIMIT 10000\"\n  );\n  const linked=[];\n  for (const record of allRecords) {\n    const data = typeof record.data === 'string' ? JSON.parse(record.data) : record.data;\n    if (data.studentId === studentId) { linked.push({id:record.id,...data}); continue; }\n    if (data.studentId) continue;\n    const mode = matchWalkInIdentity(data,student);\n    if (!mode || (tooManyProfiles && mode === 'student number') ||\n        !verifiedWalkInMatchV19(data,student,duplicateNumbers)) continue;\n    const old = await row(conn,'individualInventory',record.id,true);\n    if (!old || old.data.studentId) {\n      if (old?.data?.studentId === studentId) linked.push({id:record.id,...old.data});\n      continue;\n    }\n    if (!verifiedWalkInMatchV19(old.data,student,duplicateNumbers)) continue;\n    const now = new Date().toISOString();\n    const next = {...old.data,studentId,linkedAt:now,linkedById:'system:auto-v19',updatedAt:now};\n    await saveDoc(conn,'individualInventory',record.id,next,old);\n    linked.push({id:record.id,...next});\n  }\n  return linked;\n}\napp.post('/api/student/walkin/sync', requireSession, async(req,res,next)=>{\n  try {\n    if (req.user.role !== 'student' || !approved(req.user))\n      throw httpError(403,'walkin/student-only','Approved students only.');\n    const linked = await transaction(conn => reconcileStudentWalkInsV19(conn, req.user.id));\n    res.set('Cache-Control','no-store');\n    res.json({records:linked.map(record=>studentWalkInPreviewV19(record,record.id)),\n      hasActive:linked.some(walkInIsActiveV19)});\n  } catch(error) { next(error); }\n});\napp.get('/api/walkin/links',requireSession,async(req,res,next)=>{"
+  },
+  {
+    "path": "server/app.js",
+    "old": "        requireAccess(await authDocAccess(conn,req.user,op.collection,op.id,action,before,after,lookup));\n        if (op.collection === 'referrals'",
+    "new": "        requireAccess(await authDocAccess(conn,req.user,op.collection,op.id,action,before,after,lookup));\n        if (op.collection === 'consultations' && action === 'create' && req.user.role === 'student') {\n          const walkIns = await reconcileStudentWalkInsV19(conn, req.user.id);\n          if (walkIns.some(walkInIsActiveV19))\n            throw httpError(409,'walkin/active-case','You have an active linked walk-in counseling record. You may request another session only after it is Terminated.');\n        }\n        if (op.collection === 'referrals'"
+  },
+  {
+    "path": "server/adminAssessmentView.js",
+    "old": "  if (user?.role === 'super_admin' && collection === 'assessments') return adminAssessmentView(data);",
+    "new": "  if (user?.role === 'super_admin' && collection === 'assessments') return adminAssessmentView(data);\n  if (user?.role === 'super_admin' && collection === 'counselingSessions') {\n    const safe = ['consultationId','sessionNumber','status','remarks','counselorRemarks'];\n    const result = Object.fromEntries(safe.filter(key => Object.hasOwn(data || {},key)).map(key=>[key,data[key]]));\n    // Legacy embedded session arrays get the same strict projection.\n    if (Array.isArray(data?.sessions)) result.sessions = data.sessions.map(item =>\n      Object.fromEntries(['sessionNumber','status','remarks','counselorRemarks']\n        .filter(key=>Object.hasOwn(item || {},key)).map(key=>[key,item[key]])));\n    return result;\n  }"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "import WalkInCounselingHistory from \"./components/WalkInCounselingHistory\";",
+    "new": "import WalkInCounselingHistory from \"./components/WalkInCounselingHistory\";\nimport { useStudentWalkInsV19, StudentWalkInRecordsV19 } from \"./components/StudentWalkInRecordsV19\";"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  // Firebase owns the one-active-request constraint. No Firestore lock.\n  const myCounselorAssignments",
+    "new": "  // Reconcile approved walk-in records by verified student number/email.\n  // The server also enforces this restriction atomically on a new request.\n  const walkInV19 = useStudentWalkInsV19();\n  // Firebase owns the one-active-request constraint. No Firestore lock.\n  const myCounselorAssignments"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const counselingRequestLimitBlocked = Boolean(activeCounselingRequest);",
+    "new": "  const counselingRequestLimitBlocked = Boolean(activeCounselingRequest) || walkInV19.loading || Boolean(walkInV19.error) || walkInV19.hasActive;"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "      alert(\"You already have an active counseling request. Wait for it to be terminated before submitting another.\");",
+    "new": "      alert(walkInV19.hasActive ? \"You have an active linked walk-in counseling record. Wait until it is Terminated before submitting a new request.\" : walkInV19.loading || walkInV19.error ? \"Walk-in eligibility could not be verified. Please retry.\" : \"You already have an active counseling request. Wait for it to be terminated before submitting another.\");"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "My Requests <span>{rows.length}</span>",
+    "new": "My Requests <span>{rows.length + walkInV19.records.filter(record => String(record.status || \"\").toLowerCase() !== \"terminated\").length}</span>"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "      </nav>\n\n\n      <div className=\"student-counseling-tabbed\">",
+    "new": "      </nav>\n      {counselingView === \"updates\" && <StudentWalkInRecordsV19 state={walkInV19} mode=\"active\" />}\n\n      <div className=\"student-counseling-tabbed\">"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "                    : (\n\n                      <div className=\"error-box\">\n\n                        Your counseling-request eligibility record has not been",
+    "new": "                    : (\n\n                      <div className=\"error-box\">\n\n                        {walkInV19.hasActive\n                          ? \"You already have an active linked walk-in counseling record. It appears under My Requests until the counselor marks it Terminated.\"\n                          : walkInV19.loading ? \"Checking existing walk-in counseling records…\"\n                          : walkInV19.error ? `Walk-in eligibility cannot be verified: ${walkInV19.error}`\n                          : \"Your counseling-request eligibility record is not ready. Contact the Guidance Office.\"}\n                        {/* Prior generic lock message retained only in earlier versions. */}\n                        {/* Your counseling-request eligibility record has not been"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "                        counseling-request lock migration.\n\n                      </div>",
+    "new": "                        counseling-request lock migration. */}\n\n                      </div>"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "function StudentHistory({ user }) {\n\n\n  const assessments =",
+    "new": "function StudentHistory({ user }) {\n  const walkInV19 = useStudentWalkInsV19();\n\n  const assessments ="
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "      <section className=\"panel\">\n\n        <h2>\n          Counseling Requests\n        </h2>",
+    "new": "      <StudentWalkInRecordsV19 state={walkInV19} mode=\"history\" />\n\n      <section className=\"panel\">\n\n        <h2>\n          Counseling Requests\n        </h2>"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const accountApprovalStatus = account =>\n    String(approvalByUserId.get(String(account?.id || \"\"))?.status || account?.approvalStatus || \"Pending approval\");\n\n  // The server returns all accounts",
+    "new": "  const accountApprovalStatus = account =>\n    String(approvalByUserId.get(String(account?.id || \"\"))?.status || account?.approvalStatus || \"Pending approval\");\n  const [showRejectedProfilesV19,setShowRejectedProfilesV19] = useState(false);\n\n  // The server returns all accounts"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "          return (\n            collegeMatches &&\n            programMatches &&\n            transferMatches\n          );",
+    "new": "          return (\n            collegeMatches &&\n            programMatches &&\n            transferMatches &&\n            (!isSuperAdmin || showRejectedProfilesV19 || accountApprovalStatus(account) !== \"Rejected\")\n          );"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "        <div className=\"profile-filter-grid transfer-profile-filter-grid\">",
+    "new": "        {isSuperAdmin && <label style={{display:\"flex\",alignItems:\"center\",gap:8,marginBottom:12}}>\n          <input type=\"checkbox\" checked={showRejectedProfilesV19} onChange={event=>setShowRejectedProfilesV19(event.target.checked)} />\n          Show rejected registrations (audit history)\n        </label>}\n        <div className=\"profile-filter-grid transfer-profile-filter-grid\">"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const accountApprovalStatus = account => String(approvalById.get(String(account?.id))?.status || account?.approvalStatus || \"Pending approval\");\n  async function approveAccount(account)",
+    "new": "  const accountApprovalStatus = account => String(approvalById.get(String(account?.id))?.status || account?.approvalStatus || \"Pending approval\");\n  const [showRejectedAccountsV19,setShowRejectedAccountsV19] = useState(false);\n  async function approveAccount(account)"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "            matchesRole &&\n            matchesCollege &&\n            matchesProgram\n          );",
+    "new": "            matchesRole &&\n            matchesCollege &&\n            matchesProgram &&\n            (showRejectedAccountsV19 || accountApprovalStatus(account) !== \"Rejected\")\n          );"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "        <div className=\"account-role-filter-row account-management-filter-grid\">",
+    "new": "        <label style={{display:\"flex\",alignItems:\"center\",gap:8,marginBottom:12}}>\n          <input type=\"checkbox\" checked={showRejectedAccountsV19} onChange={event=>setShowRejectedAccountsV19(event.target.checked)} />\n          Show rejected registrations (audit history)\n        </label>\n        <div className=\"account-role-filter-row account-management-filter-grid\">"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "    if (!selected?.id || user.role !== \"counselor\" || requestIsReadOnly(selected)) {\n      setCaseSessionsLoading(false);",
+    "new": "    if (!selected?.id || ![\"counselor\",\"super_admin\"].includes(user.role) ||\n        (user.role === \"counselor\" && requestIsReadOnly(selected))) {\n      setCaseSessionsLoading(false);"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "              {user.role === \"counselor\" && !requestIsReadOnly(selected) && (\n                <WalkInCounselingHistory",
+    "new": "              {isSuperAdmin && (\n                <section className=\"review-request-modal-card\" aria-label=\"Read-only session and follow-up history\" style={{gridColumn:\"1 / -1\"}}>\n                  <h3>Counseling Session History — Read-only</h3>\n                  <p>Only counseling status and counselor remarks are displayed. Private counseling notes are not accessible.</p>\n                  <button type=\"button\" className=\"secondary-button\"\n                    onClick={()=>setShowInitialSessionDetails(value=>!value)}>\n                    {showInitialSessionDetails ? `Hide Session ${selectedRequestOrdinal} and follow-ups` : `View Session ${selectedRequestOrdinal} and follow-ups`}\n                  </button>\n                  {showInitialSessionDetails && <div style={{display:\"grid\",gap:10,marginTop:12}}>\n                    <article className=\"mindtrack-session-card\" aria-label={`Session ${selectedRequestOrdinal}`}>\n                      <strong>Session {selectedRequestOrdinal}</strong>\n                      <p><strong>Counseling status:</strong> {normalizeCounselingRequestStatus(selected.status)||'Pending approval'}</p>\n                      <p><strong>Counselor remarks:</strong> {selected.counselorRemarks||'No counselor remarks recorded.'}</p>\n                    </article>\n                    {caseSessionsLoading && <p>Loading follow-up sessions…</p>}\n                    {caseSessionsError && <p role=\"alert\">{caseSessionsError}</p>}\n                    {!caseSessionsLoading && !caseSessionsError && caseSessions.length===0 && <p>No follow-up sessions recorded.</p>}\n                    {caseSessions.map(session=><article key={session.id} className=\"mindtrack-session-card\">\n                      <strong>{followupSessionLabel(session.sessionNumber)}</strong>\n                      <p><strong>Counseling status:</strong> {session.status||'Scheduled'}</p>\n                      <p><strong>Counselor remarks:</strong> {session.remarks||session.counselorRemarks||'No counselor remarks recorded.'}</p>\n                    </article>)}\n                  </div>}\n                </section>\n              )}\n              {user.role === \"counselor\" && !requestIsReadOnly(selected) && (\n                <WalkInCounselingHistory"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const [expandedCounselingHistoryStudent, setExpandedCounselingHistoryStudent] = useState(null);\n  // Restore the Counseling History dialog",
+    "new": "  const [expandedCounselingHistoryStudent, setExpandedCounselingHistoryStudent] = useState(null);\n  const closingHistoryIdV19Ref = useRef(\"\");\n  // Restore the Counseling History dialog"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "    if (!historyRequestIdFromUrl) {\n      setExpandedCounselingHistoryStudent(null);\n      return;\n    }\n    if (rowsAreLoading(rows)",
+    "new": "    if (!historyRequestIdFromUrl) {\n      closingHistoryIdV19Ref.current = \"\";\n      setExpandedCounselingHistoryStudent(null);\n      return;\n    }\n    if (closingHistoryIdV19Ref.current === historyRequestIdFromUrl) return;\n    if (rowsAreLoading(rows)"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  function closeCounselingHistory() {\n    setExpandedCounselingHistoryStudent(null);\n    navigate(screenRouteWithParams(location, { history: null }), { replace: true });\n  }",
+    "new": "  function closeCounselingHistory() {\n    closingHistoryIdV19Ref.current = historyRequestIdFromUrl;\n    navigate(screenRouteWithParams(location, { history: null }), { replace: true, state: null });\n    setExpandedCounselingHistoryStudent(null);\n  }"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "onClick={() => { setSelected(null); navigate(screenRouteWithParams(location, { request: null, history: group.rows[0].id }), { replace: true }); setExpandedCounselingHistoryStudent(group.key); }}",
+    "new": "onClick={() => { closingHistoryIdV19Ref.current = \"\"; setSelected(null); navigate(screenRouteWithParams(location, { request: null, history: group.rows[0].id }), { replace: true, state: null }); setExpandedCounselingHistoryStudent(group.key); }}"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const assessmentReturnRef = useRef(null);\n\n  const { user } =",
+    "new": "  const assessmentReturnRef = useRef(null);\n  const closingAssessmentIdV19Ref = useRef(\"\");\n\n  const { user } ="
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  function selectAssessmentVersion(\n    row\n  ) {\n\n    // URL contains an opaque record ID only; never assessment answers or notes.",
+    "new": "  function selectAssessmentVersion(\n    row\n  ) {\n    closingAssessmentIdV19Ref.current = \"\";\n    // URL contains an opaque record ID only; never assessment answers or notes."
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "    navigate(screenRouteWithParams(location, { case: row.id }), { replace: true, state: location.state });",
+    "new": "    navigate(screenRouteWithParams(location, { case: row.id }), { replace: true, state: null });"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "    if (!caseIdFromUrl || casesLoading || casesError || selected?.id === caseIdFromUrl) return;",
+    "new": "    if (!caseIdFromUrl) { closingAssessmentIdV19Ref.current = \"\"; return; }\n    if (closingAssessmentIdV19Ref.current === caseIdFromUrl || casesLoading || casesError || selected?.id === caseIdFromUrl) return;"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  function closeAssessmentReview() {\n    const returnContext = assessmentReturnRef.current;",
+    "new": "  function closeAssessmentReview() {\n    closingAssessmentIdV19Ref.current = selected?.id || caseIdFromUrl || \"\";\n    const returnContext = assessmentReturnRef.current;"
+  },
+  {
+    "path": "src/pages/counselor/IndividualInventory.jsx",
+    "old": "import React, { useEffect, useMemo, useState } from 'react';",
+    "new": "import React, { useEffect, useMemo, useRef, useState } from 'react';"
+  },
+  {
+    "path": "src/pages/counselor/IndividualInventory.jsx",
+    "old": "  const [error,setError] = useState('');\n\n  useEffect(() => {\n    const id = location.state?.inventoryEntryId || openEntryId;",
+    "new": "  const [error,setError] = useState('');\n  const closingEntryV19Ref = useRef('');\n  const closingEditV19Ref = useRef('');\n  useEffect(()=>{if(!openEntryId)closingEntryV19Ref.current='';},[openEntryId]);\n  useEffect(()=>{if(!editEntryId)closingEditV19Ref.current='';},[editEntryId]);\n\n  useEffect(() => {\n    const id = location.state?.inventoryEntryId || openEntryId;\n    if (closingEntryV19Ref.current === id) return;"
+  },
+  {
+    "path": "src/pages/counselor/IndividualInventory.jsx",
+    "old": "    if (!editEntryId || entries.loading || entries.error || user?.role === 'super_admin' || editingId === editEntryId) return;",
+    "new": "    if (!editEntryId || closingEditV19Ref.current === editEntryId || entries.loading || entries.error || user?.role === 'super_admin' || editingId === editEntryId) return;"
+  },
+  {
+    "path": "src/pages/counselor/IndividualInventory.jsx",
+    "old": "  const beginEdit = entry => {setForm({...emptyInventoryForm(),...entry});",
+    "new": "  const beginEdit = entry => {closingEditV19Ref.current='';setForm({...emptyInventoryForm(),...entry});"
+  },
+  {
+    "path": "src/pages/counselor/IndividualInventory.jsx",
+    "old": "  const openDetails = entry => {setSelected(entry);setTab('entries');updateView({tab:null,entry:entry.id,edit:null});};\n  const closeDetails = () => {setSelected(null);updateView({entry:null});};\n  const closeEditor = () => {setSelected(null);setEditingId('');setTab('entries');updateView({tab:null,entry:null,edit:null});};",
+    "new": "  const openDetails = entry => {closingEntryV19Ref.current='';setSelected(entry);setTab('entries');updateView({tab:null,entry:entry.id,edit:null});};\n  const closeDetails = () => {closingEntryV19Ref.current=selected?.id||openEntryId;updateView({entry:null});setSelected(null);};\n  const closeEditor = () => {closingEditV19Ref.current=editingId||editEntryId;updateView({tab:null,entry:null,edit:null});setSelected(null);setEditingId('');setTab('entries');};"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "  const closeProfile = () => {\n    setSelected(null);\n    navigate(screenRouteWithParams(location, { profile: null }), { replace: true, state: null });\n  };",
+    "new": "  const closingProfileIdV19Ref = useRef(\"\");\n  const closeProfile = () => {\n    closingProfileIdV19Ref.current = profileIdFromUrl;\n    navigate(screenRouteWithParams(location, { profile: null }), { replace: true, state: null });\n    setSelected(null);\n  };"
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "                        {/* Prior generic lock message retained only in earlier versions. */}\n                        {/* Your counseling-request eligibility record has not been\n                        initialized yet. Ask the Super Admin to run the\n                        counseling-request lock migration. */}\n",
+    "new": ""
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "    if (!id || loadingUsers || usersError || String(selected?.id) === String(id)) return;\n    // Restore only a profile returned by the role-filtered users endpoint.",
+    "new": "    if (!id) { closingProfileIdV19Ref.current = \"\"; return; }\n    if (closingProfileIdV19Ref.current === id || loadingUsers || usersError || String(selected?.id) === String(id)) return;\n    // Restore only a profile returned by the role-filtered users endpoint."
+  },
+  {
+    "path": "src/App.jsx",
+    "old": "onClick={() => { setSelected({ ...account, approvalStatus: accountApprovalStatus(account) }); navigate(screenRouteWithParams(location, { profile: account.id }), { replace: true }); }}",
+    "new": "onClick={() => { closingProfileIdV19Ref.current = \"\"; setSelected({ ...account, approvalStatus: accountApprovalStatus(account) }); navigate(screenRouteWithParams(location, { profile: account.id }), { replace: true, state: null }); }}"
+  }
+]

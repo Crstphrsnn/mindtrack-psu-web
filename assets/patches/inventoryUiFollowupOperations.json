@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "base": "MindTrack All Revisions Consolidated Staging PATCH installed",
+  "modified": [
+    {
+      "path": "src/pages/counselor/IndividualInventory.jsx",
+      "beforeSha256": "e8675c96bfb381b9786efb5fc6d433fa321aa173a8498a732b61ed3c3b4654fa",
+      "afterSha256": "d1c79f27eb2de1f403bed56b2a7d0a80f26750e3ff348338531ecfb09d7121e9",
+      "changes": [
+        {
+          "from": 2,
+          "to": 2,
+          "lines": [
+            "import { COLLEGE_OPTIONS, canonicalCollegeName, collegePrograms } from '../../config/collegeRoster';"
+          ]
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "lines": [
+            "  ['studentName','Name','text'], ['address','Address','text'], ['college','College','college'], ['program','Course & Program','program'],"
+          ]
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "lines": [
+            "  const setCollege = value => setForm(old => ({ ...old,college:value,program:'' }));",
+            "  const availablePrograms = useMemo(() => collegePrograms(canonicalCollegeName(form.college)), [form.college]);"
+          ]
+        },
+        {
+          "from": 73,
+          "to": 74,
+          "lines": [
+            "      college: canonicalCollegeName(row?.department || row?.college || previous.college),"
+          ]
+        },
+        {
+          "from": 119,
+          "to": 120,
+          "lines": [
+            "        {type==='college' ? <select value={form.college || ''} onChange={e=>setCollege(e.target.value)}><option value=\"\">Select college</option>{form.college && !COLLEGE_OPTIONS.includes(form.college) && <option value={form.college} disabled>Previously saved college (choose current college)</option>}{COLLEGE_OPTIONS.map(c=><option key={c} value={c}>{c}</option>)}</select>",
+            "        : type==='program' ? <select value={form.program || ''} disabled={!form.college || !COLLEGE_OPTIONS.includes(form.college)} onChange={e=>set('program',e.target.value)}><option value=\"\">{form.college ? 'Select course / program' : 'Select a college first'}</option>{form.program && !availablePrograms.includes(form.program) && <option value={form.program} disabled>Previously saved program (choose current program)</option>}{availablePrograms.map(p=><option key={p} value={p}>{p}</option>)}</select>",
+            "        : type==='select' ? <select value={form[key] || ''} onChange={e=>set(key,e.target.value)}><option value=\"\">Select (optional)</option>{key==='sex' && form.sex && !['Female','Male','Prefer not to say'].includes(form.sex) && <option value={form.sex} disabled>Previously saved value (choose a current option)</option>}{(key==='sex'?['Female','Male','Prefer not to say']:['Single','Married','Widowed','Separated','Prefer not to say']).map(v=><option key={v} value={v}>{v}</option>)}</select>"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/components/RouteGuards.jsx",
+      "beforeSha256": "e8c6f6c624c33b271a1ac911696ad70d56780878a0dfb22d02e952ee6c1794be",
+      "afterSha256": "ca7e71cb8df5dd721a623fb8a56ddef82125a617b6e07f14684579022077909e",
+      "changes": [
+        {
+          "from": 1,
+          "to": 2,
+          "lines": [
+            "import { Navigate, useLocation } from \"react-router-dom\";"
+          ]
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "lines": [
+            "import { makeReturnToLoginPath } from \"../utils/returnToRoute.mjs\";"
+          ]
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "lines": [
+            "  const location = useLocation();"
+          ]
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "lines": [
+            "    : <Navigate to={makeReturnToLoginPath(location)} replace />;"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/pages/auth/Login.jsx",
+      "beforeSha256": "b00ad764ad513efdea3d7bb72f4a0b555fcf46328e0a7c76b6072be564593c34",
+      "afterSha256": "f5dab90fb73024fa32fe1b89c8eaeae99c298b2ff43ce3b4ac717e947b1a81f1",
+      "changes": [
+        {
+          "from": 6,
+          "to": 6,
+          "lines": [
+            "import { safeReturnRoute } from \"../../utils/returnToRoute.mjs\";"
+          ]
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "lines": [
+            "  const nextPage = safeReturnRoute(new URLSearchParams(window.location.search).get(\"next\"));"
+          ]
+        },
+        {
+          "from": 107,
+          "to": 108,
+          "lines": [
+            "        to={nextPage}"
+          ]
+        },
+        {
+          "from": 129,
+          "to": 130,
+          "lines": [
+            "      navigate(nextPage, { replace: true });"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/theme.css",
+      "beforeSha256": "0232d4b96d6c336f350c9daa467bc307c7bd376f3a06c02dcb7443f47bea6fdf",
+      "afterSha256": "4377b24138a68ac5a2b2a200f95b13936b3ac998147a948683ac78d7be9db85f",
+      "changes": [
+        {
+          "from": 366,
+          "to": 366,
+          "lines": [
+            "",
+            "/* FOLLOW-UP: shared dark-mode legibility across ALL MindTrack role workspaces.",
+            "   Do not recolor status chips, gradient headings, or red/green alerts blindly. */",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .panel, .inventory-card, .inventory-detail-grid > div, .inventory-report-count,",
+            "  .schedule-card, .record-card, .profile-history-card, .counseling-request-list-card",
+            ") { background-color: var(--theme-surface); color: #e5edf9; border-color: #526987; }",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .panel, .inventory-card, .inventory-detail-grid > div, .schedule-card,",
+            "  .record-card, .profile-history-card, .counseling-request-list-card",
+            ") :is(label, legend, th, dt, dd, p, small) { color: #e5edf9; }",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  input, select, textarea, button, [role=\"tab\"], [role=\"button\"]",
+            ") { border-color: #607a9e; }",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, select, textarea) {",
+            "  background-color: #111e31; color: #f8fafc; -webkit-text-fill-color: #f8fafc;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, textarea)::placeholder {",
+            "  color: #bfcee0; opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(input, select, textarea):disabled {",
+            "  background-color: #29374a; color: #c9d5e5; -webkit-text-fill-color: #c9d5e5; opacity: 1;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.inventory-tabs button, .inventory-card .secondary-button) {",
+            "  color: #e5edf9; background: #263c5c;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content .inventory-tabs button.active {",
+            "  color: #fff; background: #315fc9; -webkit-text-fill-color: #fff;",
+            "}",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(",
+            "  .stat-card, .analytics-bar-value, .analytics-total, .inventory-report-count",
+            ") :is(strong, b) { color: #f8fafc; -webkit-text-fill-color: #f8fafc; }",
+            ":root[data-theme=\"dark\"] .sidebar :is(.nav-link, .nav-link span),",
+            ":root[data-theme=\"dark\"] .topbar :is(button, span, strong) { color: #e4efff; }",
+            ":root[data-theme=\"dark\"] .app-shell .content .inventory-hint { color: #d4e2f6; }",
+            ":root[data-theme=\"dark\"] .app-shell .content :is(.success-box, .error-box, .status, .badge) {",
+            "  /* Preserve their semantic color scheme rather than inheriting body text. */",
+            "  -webkit-text-fill-color: currentColor;",
+            "}",
+            ""
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "src/utils/returnToRoute.mjs",
+      "asset": "assets/patches/inventoryUiFollowupNew/src/utils/returnToRoute.mjs",
+      "sha256": "dc11b34a8c9de45ea58aae19a14130d3d2d8bc64d734f91c6c01e5e84be1b6ca"
+    },
+    {
+      "path": "tests/inventoryDropdownRefreshContrast.test.mjs",
+      "asset": "assets/patches/inventoryUiFollowupNew/tests/inventoryDropdownRefreshContrast.test.mjs",
+      "sha256": "ed453df9b91b17aa86a908a699c3dc60c42370518fa1d024b8b2c05782922a33"
+    }
+  ]
+}

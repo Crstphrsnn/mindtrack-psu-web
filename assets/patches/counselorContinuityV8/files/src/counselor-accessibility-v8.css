@@ -1,0 +1,108 @@
+/* MindTrack v8: counselor-wide accessibility and contrast adjustments.
+   This is presentation-only. Disabled permissions/dates stay disabled. */
+.app-shell.role-counselor .content :is(button, a, input, select, textarea):focus-visible,
+.mt-counselor-followup-modal :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid #facc15;
+  outline-offset: 3px;
+}
+.app-shell.role-counselor .content :is(.counseling-request-user-card,
+  .counseling-request-user-request-card, .review-request-modal-card,
+  .mindtrack-session-card, .transfer-request-card, .inventory-card) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell.role-counselor .content :is(.counseling-request-user-card,
+  .counseling-request-user-request-card) :is(button:not(:disabled), a[href]),
+.app-shell.role-counselor .content :is(.mindtrack-schedule-tabs,
+  .counseling-request-list-actions, .review-request-modal-actions) button:not(:disabled) {
+  position: relative;
+  min-height: 44px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.app-shell.role-counselor .content :is(.counselor-filter-grid,
+  .referral-review-actions, .review-request-modal-actions,
+  .counseling-request-list-actions, .inventory-actions) {
+  min-width: 0;
+}
+.app-shell.role-counselor .content :is(.counseling-request-user-card,
+  .counseling-request-user-request-card) > button:not(:disabled) { flex-shrink: 0; }
+.app-shell.role-counselor .content :is(.counseling-request-list-panel,
+  .counseling-request-user-card) :is(button, a) { isolation: isolate; }
+/* Do not make disabled Edit, Submit, holidays or read-only cases clickable. */
+.app-shell.role-counselor .content :is(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+/* Follow-up note dialog used inline white styling even when the entire app is dark. */
+:root[data-theme="dark"] .mt-counselor-followup-modal {
+  background: #172b45 !important;
+  color: #eff7ff !important;
+  border: 1px solid #6b8cab;
+}
+:root[data-theme="dark"] .mt-counselor-followup-modal :is(h2, h3, label, p, strong, span) {
+  color: #eff7ff;
+  -webkit-text-fill-color: #eff7ff;
+}
+:root[data-theme="dark"] .mt-counselor-followup-modal :is(input, select, textarea) {
+  color: #eff7ff;
+  background: #112238;
+  border-color: #6683a3;
+  -webkit-text-fill-color: #eff7ff;
+}
+:root[data-theme="dark"] .mt-counselor-followup-modal [role="status"] {
+  background: #233c59 !important;
+  color: #eff7ff !important;
+  -webkit-text-fill-color: #eff7ff !important;
+}
+/* Counselor dark-mode cards: no pale text on white panels. */
+:root[data-theme="dark"] .app-shell.role-counselor .content :is(
+  .counseling-request-user-card, .counseling-request-user-request-card,
+  .counseling-request-user-view, .mindtrack-schedule-stat,
+  .mindtrack-schedule-empty, .transfer-request-card, .transfer-history-card,
+  .inventory-card, .referral-review-modal .review-request-modal-card
+) {
+  background: #172b45 !important;
+  border-color: #6683a3 !important;
+  color: #eff7ff !important;
+}
+:root[data-theme="dark"] .app-shell.role-counselor .content :is(
+  .counseling-request-user-main > strong, .counseling-request-user-meta,
+  .counseling-request-list-heading > div > p, .mindtrack-schedule-stat span,
+  .mindtrack-schedule-stat strong, .transfer-request-card p
+) {
+  color: #e1efff !important;
+  -webkit-text-fill-color: #e1efff !important;
+}
+/* Mobile counselor pages: buttons, tables, forms, dialogs remain reachable. */
+@media screen and (max-width: 767px) {
+  .app-shell.role-counselor .workspace { width: 100% !important; min-width: 0 !important; }
+  .app-shell.role-counselor .content { padding-inline: 14px !important; }
+  .app-shell.role-counselor .content :is(
+    .counselor-filter-grid, .counselor-filter-grid.three-columns,
+    .private-counseling-notes-grid, .referral-review-actions,
+    .mindtrack-schedule-stats, .counseling-request-user-grid
+  ) { grid-template-columns: minmax(0, 1fr) !important; }
+  .app-shell.role-counselor .content :is(
+    .counseling-request-list-actions, .review-request-modal-actions,
+    .inventory-actions, .mindtrack-schedule-tabs
+  ) { flex-wrap: wrap; gap: 9px; }
+  .app-shell.role-counselor .content :is(
+    .counseling-request-list-actions, .review-request-modal-actions,
+    .inventory-actions
+  ) > button:not(:disabled) { min-height: 44px; }
+  .app-shell.role-counselor .content :is(.table-wrap,
+    .dashboard-table-wrap, .scroll-table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .app-shell.role-counselor .content .counseling-request-user-card {
+    flex-direction: column; align-items: stretch;
+  }
+  .app-shell.role-counselor .content .counseling-request-user-card .secondary-button {
+    width: 100%; min-height: 44px;
+  }
+  .mt-counselor-followup-modal {
+    max-width: 100%; max-height: min(90dvh, 900px) !important;
+    padding: 16px !important;
+  }
+  .mt-counselor-followup-modal :is(button, input, select, textarea) {
+    min-height: 44px; max-width: 100%;
+  }
+}

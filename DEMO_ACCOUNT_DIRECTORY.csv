@@ -1,0 +1,25 @@
+College / Office,Role,Demo Email,Status of Original CCS Demo,Password
+College of Teacher Education,Counselor,counselor.cte@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Teacher Education,Teaching,teaching.cte@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Teacher Education,Non-teaching,nonteaching.cte@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Teacher Education,Student,student.cte@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Hospitality and Tourism Management,Counselor,counselor.chtm@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Hospitality and Tourism Management,Teaching,teaching.chtm@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Hospitality and Tourism Management,Non-teaching,nonteaching.chtm@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Hospitality and Tourism Management,Student,student.chtm@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Business and Public Administration,Counselor,counselor.cbpa@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Business and Public Administration,Teaching,teaching.cbpa@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Business and Public Administration,Non-teaching,nonteaching.cbpa@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Business and Public Administration,Student,student.cbpa@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Industrial Technology,Counselor,counselor.cit@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Industrial Technology,Teaching,teaching.cit@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Industrial Technology,Non-teaching,nonteaching.cit@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Industrial Technology,Student,student.cit@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+College of Computing Sciences,Counselor,counselor@mindtrack.test,Existing identity may be reused (no overwrite),Existing password retained
+College of Computing Sciences,Teaching,teaching@mindtrack.test,Existing identity may be reused (no overwrite),Existing password retained
+College of Computing Sciences,Non-teaching,nonteaching@mindtrack.test,Existing identity may be reused (no overwrite),Existing password retained
+College of Computing Sciences,Student,student@mindtrack.test,Existing identity may be reused (no overwrite),Existing password retained
+"College of Arts, Sciences and Letters",Counselor,counselor.casl@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+"College of Arts, Sciences and Letters",Teaching,teaching.casl@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+"College of Arts, Sciences and Letters",Non-teaching,nonteaching.casl@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD
+"College of Arts, Sciences and Letters",Student,student.casl@mindtrack.test,New staging synthetic identity,Your temporary DEMO_PASSWORD

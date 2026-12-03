@@ -1,0 +1,111 @@
+/* MindTrack: targeted layout/contrast adjustments from TEACHING-AND-NON_SUPER-ADMIN-SIDE.pdf
+   Added after prior stylesheets to make the newest fixes deterministic. */
+.referral-slip-counselor-update {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--theme-outline, #cbd5e1);
+  border-left: 4px solid #2563eb;
+  border-radius: 12px;
+  background: var(--theme-surface-soft, #eff6ff);
+  color: var(--theme-ink, #0f172a);
+}
+.referral-slip-counselor-update h4,
+.referral-slip-counselor-update p { margin: 0; }
+.referral-slip-counselor-update small { display: block; color: var(--theme-subtle, #475569); }
+.referral-slip-remarks {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .94rem;
+  line-height: 1.6;
+}
+/* Keep the account/profile filters aligned and avoid overflowing long names. */
+.account-management-filter-panel,
+.profile-filter-panel { width: 100%; min-width: 0; box-sizing: border-box; }
+.account-management-filter-grid,
+.transfer-profile-filter-grid { display: grid; gap: 14px; align-items: end; }
+.account-management-filter-grid > label,
+.transfer-profile-filter-grid > label { min-width: 0; max-width: 100%; }
+.account-management-filter-grid select,
+.transfer-profile-filter-grid select { width: 100%; min-width: 0; }
+.account-management-filter-panel .profile-filter-heading,
+.profile-filter-panel .profile-filter-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.account-management-filter-panel .profile-result-count,
+.profile-filter-panel .profile-result-count { flex-shrink: 0; }
+.account-management-filter-panel + .panel .table-wrap,
+.profile-filter-panel + .panel .table-wrap { max-width: 100%; overflow-x: auto; }
+/* Walk-in case cards: show compact info first, then open full details. */
+.individual-inventory .inventory-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+.individual-inventory .inventory-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 170px;
+  gap: 16px;
+  margin-bottom: 0;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--theme-outline, #d8e1ef);
+  background: var(--theme-surface, #fff);
+  box-shadow: 0 2px 9px rgba(15, 23, 42, .045);
+}
+.individual-inventory .inventory-card > div { min-width: 0; }
+.individual-inventory .inventory-card strong { display: block; margin-bottom: 7px; overflow-wrap: anywhere; }
+.individual-inventory .inventory-card p { margin: 6px 0; overflow-wrap: anywhere; }
+.individual-inventory .inventory-card small { display: block; margin-top: 6px; line-height: 1.5; }
+.individual-inventory .inventory-card button { align-self: flex-start; min-height: 40px; }
+.individual-inventory .inventory-detail-grid > div { min-width: 0; overflow-wrap: anywhere; }
+.individual-inventory .inventory-detail-grid p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media(max-width: 760px) {
+  .account-management-filter-grid,
+  .transfer-profile-filter-grid { grid-template-columns: 1fr !important; }
+  .individual-inventory .inventory-cards { grid-template-columns: 1fr; }
+  .individual-inventory .inventory-card { min-height: 0; }
+}
+/* Explicit theme-scoped colors for the pages and dialogs shown in the PDF. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .referral-updates-panel, .referral-slip-details, .referral-slip-counselor-update,
+  .account-management-filter-panel, .profile-filter-panel,
+  .inventory-card, .inventory-modal, .inventory-detail-grid > div,
+  .review-request-modal, .review-request-modal-card, .notification-card
+) {
+  background: var(--theme-surface, #17273e) !important;
+  border-color: var(--theme-outline, #526681) !important;
+  color: var(--theme-ink, #f1f6ff) !important;
+}
+:root[data-theme="dark"] .app-shell .content .referral-slip-counselor-update {
+  background: var(--theme-surface-soft, #20334c) !important;
+  border-left-color: #93c5fd !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .referral-slip-counselor-update, .referral-slip-details,
+  .inventory-card, .inventory-modal, .inventory-detail-grid > div,
+  .account-management-filter-panel, .profile-filter-panel
+) :is(p, small, strong, label, span, h2, h3, h4) {
+  color: var(--theme-ink, #f1f6ff) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .referral-updates-panel, .account-management-filter-panel, .profile-filter-panel,
+  .inventory-modal, .review-request-modal
+) :is(input:not([type="checkbox"]), select, textarea) {
+  background: #111e31 !important;
+  border-color: var(--theme-outline, #526681) !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .app-shell .content textarea:disabled,
+:root[data-theme="dark"] .app-shell .content textarea[readonly] {
+  background: #233750 !important;
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  opacity: 1;
+}
