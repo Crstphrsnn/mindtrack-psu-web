@@ -10,6 +10,13 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import EmailConfirmation from "./pages/auth/EmailConfirmation";
 import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from "./config/collegeRoster";
 import { REFERRAL_NATURE_OPTIONS, normalizeReferralNature, validateReferralReason } from "./utils/referralFields.mjs";
+import {
+  COUNSELING_CONCERNS,
+  COUNSELING_URGENCY_LEGEND,
+  counselingUrgencyForConcern,
+  counselingUrgencyRank,
+  isRoleConflictRelevantConcern
+} from "./config/counselingUrgency";
 import { Protected, RoleProtected } from "./components/RouteGuards";
 import { readScreenId, screenRouteWithParams } from "./utils/screenDeepLink.mjs";
 import {
@@ -442,7 +449,7 @@ function Dashboard() {
               ? "Super Admin Dashboard"
               : "Counselor Dashboard"
           }
-          subtitle="Live case monitoring and counseling operations"
+          subtitle="Live case review and counseling operations"
         />
 
         <section className="panel">
@@ -471,7 +478,7 @@ function Dashboard() {
               ? "Super Admin Dashboard"
               : "Counselor Dashboard"
           }
-          subtitle="Live case monitoring and counseling operations"
+          subtitle="Live case review and counseling operations"
         />
 
         <div className="error-box">
@@ -704,15 +711,15 @@ function Dashboard() {
           <div>
 
             <span className="home-monitoring-kicker">
-              Mental Health Monitoring
+              Assessment Results
             </span>
 
             <h2>
-              Your Monitoring Summary
+              Your Results Summary
             </h2>
 
             <p>
-              This shows counselor-reviewed monitoring information only.
+              This shows counselor-reviewed assessment results only.
               Detailed psychological assessment scores and answers stay private.
             </p>
 
@@ -732,7 +739,7 @@ function Dashboard() {
           ? (
 
             <div className="home-monitoring-empty">
-              Loading your monitoring summary...
+              Loading your assessment results...
             </div>
 
           )
@@ -742,8 +749,8 @@ function Dashboard() {
             ? (
 
               <div className="home-monitoring-empty">
-                Your monitoring summary is temporarily unavailable. You can
-                still open the Monitoring page from the menu.
+                Your assessment results are temporarily unavailable. You can
+                still open the Results page from the menu.
               </div>
 
             )
@@ -759,7 +766,7 @@ function Dashboard() {
                     <div>
 
                       <span>
-                        Current Monitoring Severity
+                        Latest Assessment Severity
                       </span>
 
                       <strong>
@@ -847,7 +854,7 @@ function Dashboard() {
                     <div className="home-monitoring-recommendation">
 
                       <span>
-                        Monitoring Recommendation
+                        Counselor Recommendation
                       </span>
 
                       <p>
@@ -889,11 +896,11 @@ function Dashboard() {
                     onClick={
                       () =>
                         navigate(
-                          "/monitoring"
+                          "/results"
                         )
                     }
                   >
-                    View full monitoring
+                    View full results
                   </button>
 
                 </div>
@@ -905,7 +912,7 @@ function Dashboard() {
                 <div className="home-monitoring-empty">
 
                   <strong>
-                    No counselor-reviewed monitoring summary yet.
+                    No counselor-reviewed assessment result yet.
                   </strong>
 
                   <p>
@@ -913,7 +920,7 @@ function Dashboard() {
                       pendingMonitoringCount >
                         0
                         ? "Your assessment has been submitted and is waiting for counselor review."
-                        : "Complete a psychological assessment to begin your MindTrack monitoring history."
+                        : "Complete a psychological assessment to begin your MindTrack results history."
                     }
                   </p>
 
@@ -925,7 +932,7 @@ function Dashboard() {
                         navigate(
                           pendingMonitoringCount >
                             0
-                            ? "/monitoring"
+                            ? "/results"
                             : "/assessment"
                         )
                     }
@@ -933,7 +940,7 @@ function Dashboard() {
                     {
                       pendingMonitoringCount >
                         0
-                        ? "Open Monitoring"
+                        ? "Open Results"
                         : "Take an assessment"
                     }
                   </button>
@@ -1024,7 +1031,7 @@ function Dashboard() {
 
 function Assessment() {
 
-  // Required by the Open Monitoring button after assessment submission.
+  // Required by the Open Results button after assessment submission.
   const navigate = useNavigate();
 
   const { user } =
@@ -1066,12 +1073,37 @@ function Assessment() {
     null;
 
 
+  const cooldownNextEligibleAt = (() => {
+    if (!assessmentLock) return null;
+    const explicit = assessmentLock.nextEligibleAt
+      ? new Date(assessmentLock.nextEligibleAt)
+      : null;
+    if (explicit && !Number.isNaN(explicit.getTime())) return explicit;
+    const concluded = assessmentLock.concludedAt || assessmentLock.updatedAt;
+    if (!concluded) return null;
+    const concludedDate = new Date(concluded);
+    if (Number.isNaN(concludedDate.getTime())) return null;
+    return new Date(concludedDate.getTime() + 14 * 24 * 60 * 60 * 1000);
+  })();
+
+
+  const assessmentCooldownActive =
+    Boolean(
+      assessmentLock &&
+      assessmentLock.earlyReassessmentAllowed !== true &&
+      ["Cooldown", "Concluded", "Completed"].includes(assessmentLock.status) &&
+      (!cooldownNextEligibleAt || Date.now() < cooldownNextEligibleAt.getTime())
+    );
+
+
   const activeAssessment =
     Boolean(
       assessmentLock &&
       ![
         "Eligible",
         "Concluded",
+        "Completed",
+        "Cooldown",
         "Counseling is recommended",
         "Counseling is optional",
         "Counseling can be availed voluntarily"
@@ -1099,12 +1131,12 @@ function Assessment() {
     !assessmentLock;
 
 
-  // Only an unfinished assessment blocks a new one.
-  // A concluded assessment has no waiting period.
+  // An unfinished assessment or the 14-day post-assessment cooldown blocks a new one.
   const assessmentBlocked =
     Boolean(
       assessmentLockMissing ||
-      activeAssessment
+      activeAssessment ||
+      assessmentCooldownActive
     );
 
 
@@ -1746,10 +1778,10 @@ function Assessment() {
           <strong>What happens next?</strong>
           <ol>
             <li>Your answers have been submitted for your assigned Guidance Counselor to review.</li>
-            <li>Monitoring may show "Awaiting counselor review" until that review is completed. Detailed scores remain counselor-only.</li>
-            <li>Once reviewed, open Monitoring to see your reviewed severity and any counselor recommendation. A severity trend needs at least two reviewed assessments.</li>
+            <li>Results may show "Awaiting counselor review" until that review is completed. Detailed scores remain counselor-only.</li>
+            <li>Once reviewed, open Results to see your reviewed severity and any counselor recommendation. A severity trend needs at least two reviewed assessments.</li>
           </ol>
-          <button type="button" className="secondary-button" onClick={() => navigate("/monitoring")}>Open Monitoring</button>
+          <button type="button" className="secondary-button" onClick={() => navigate("/results")}>Open Results</button>
         </section>
 
         <section className="mt36-assessment-reminder" aria-labelledby="mt36-assessment-reminder-title">
@@ -1823,9 +1855,11 @@ function Assessment() {
   if (assessmentBlocked) {
 
     const blockedStatus =
-      activeAssessment
-        ? (assessmentLock?.status || "Active assessment")
-        : "Eligibility unavailable";
+      assessmentCooldownActive
+        ? "14-day cooldown"
+        : activeAssessment
+          ? (assessmentLock?.status || "Active assessment")
+          : "Eligibility unavailable";
 
 
     return (
@@ -1871,6 +1905,21 @@ function Assessment() {
 
             </div>
 
+          )}
+
+
+          {assessmentCooldownActive && (
+            <div className="notice assessment-cooldown-notice">
+              <strong>Assessment cooldown is active.</strong>
+              <p>
+                To reduce repeated or scripted submissions, MindTrack allows a new psychological assessment 14 days after the previous assessment is concluded.
+              </p>
+              {cooldownNextEligibleAt && (
+                <p>
+                  Next eligible assessment: <strong>{cooldownNextEligibleAt.toLocaleString("en-PH", { dateStyle: "long", timeStyle: "short" })}</strong>
+                </p>
+              )}
+            </div>
           )}
 
 
@@ -1930,8 +1979,7 @@ function Assessment() {
           <p>
             Your psychological assessment answers will be kept confidential.
             Your item-level answers are shown only to your assigned Guidance
-            Counselor for assessment review, mental health monitoring, and
-            counseling support.
+            Counselor for assessment review and counseling support.
           </p>
         </div>
 
@@ -2388,7 +2436,7 @@ function Assessment() {
             <div className="assessment-source-note">
 
               The GAD-7 responses are recorded for authorized
-              counselor review and monitoring.
+              counselor review.
 
               <br />
               <br />
@@ -2642,8 +2690,7 @@ function Assessment() {
             <div className="notice">
 
               Please review your answers before submitting.
-              MindTrack uses these tools for screening and monitoring
-              support only. Results are not a diagnosis.
+              MindTrack uses these tools for screening and counseling support only. Results are not a diagnosis.
 
             </div>
 
@@ -3235,7 +3282,7 @@ function compareReviewedAssessmentTrend(
         "Not enough reviewed assessments",
 
       summary:
-        "At least two counselor-reviewed assessments are needed to determine whether the monitoring trend is improving.",
+        "At least two counselor-reviewed assessments are needed to determine whether the assessment-result trend is improving.",
 
       improved:
         0,
@@ -3336,7 +3383,7 @@ function compareReviewedAssessmentTrend(
         "Not enough comparable results",
 
       summary:
-        "The two reviewed assessments do not contain enough matching scores to determine a monitoring trend.",
+        "The two reviewed assessments do not contain enough matching scores to determine an assessment-result trend.",
 
       improved,
       worsened,
@@ -4374,13 +4421,12 @@ function Consultations() {
   // directory for the user's department, but only when exactly
   // one active counselor exists. This prevents a first request
   // from being saved without a counselor/slot reservation.
+  // Students may choose any active Guidance Counselor as their preferred counselor.
+  // The existing assigned counselor remains the default when available.
   const departmentCounselors =
     useRows(
       "counselorDirectory",
-      {
-        department:
-          user.department
-      }
+      {}
     );
 
 
@@ -4392,10 +4438,16 @@ function Consultations() {
     );
 
 
+  const sameDepartmentCounselors =
+    activeDepartmentCounselors.filter(
+      counselor => String(counselor.department || "").trim() === String(user.department || "").trim()
+    );
+
+
   const directoryCounselor =
-    activeDepartmentCounselors.length ===
+    sameDepartmentCounselors.length ===
       1
-      ? activeDepartmentCounselors[0]
+      ? sameDepartmentCounselors[0]
       : null;
 
 
@@ -4431,52 +4483,8 @@ function Consultations() {
     "";
 
 
-  const counselorScheduleSlots =
-    useRows(
-      "counselingScheduleSlots",
-      currentAssignedCounselorId
-        ? {
-            counselorId:
-              currentAssignedCounselorId
-          }
-        : {
-            counselorId:
-              "__NO_ASSIGNED_COUNSELOR__"
-          }
-    );
-
-
-  function counselingTimeUnavailable(
-    date,
-    time,
-    ignoreConsultationId = ""
-  ) {
-
-    if (
-      !currentAssignedCounselorId ||
-      !date ||
-      !time
-    ) {
-
-      return false;
-    }
-
-
-    return counselorScheduleSlots.some(
-      slot =>
-        slot.counselorId ===
-          currentAssignedCounselorId &&
-        slot.date ===
-          date &&
-        slot.time ===
-          time &&
-        activeCounselingSlotState(
-          slot.state
-        ) &&
-        slot.consultationId !==
-          ignoreConsultationId
-    );
-  }
+  // Preferred date/time is a request preference only. Pending requests do not reserve
+  // counseling slots; the counselor confirms the actual exclusive schedule.
 
 
   const emptyRequest = {
@@ -4492,6 +4500,12 @@ function Consultations() {
     category:
       "",
 
+    preferredCounselorId:
+      "",
+
+    roleConflict:
+      "",
+
     message:
       ""
   };
@@ -4501,6 +4515,12 @@ function Consultations() {
     useState(
       emptyRequest
     );
+
+  useEffect(() => {
+    if (!form.preferredCounselorId && currentAssignedCounselorId) {
+      setForm(current => ({ ...current, preferredCounselorId: currentAssignedCounselorId }));
+    }
+  }, [currentAssignedCounselorId, form.preferredCounselorId]);
 
   const [counselingView, setCounselingView] = useState("request");
 
@@ -4705,16 +4725,24 @@ function Consultations() {
       alert("Choose an available counseling time.");
       return;
     }
-    if (!currentAssignedCounselorId) {
-      alert("Your active counselor assignment is not ready. Contact the Guidance Office.");
+    const preferredCounselor = activeDepartmentCounselors.find(
+      counselor => (counselor.counselorId || counselor.id) === form.preferredCounselorId
+    );
+    if (!preferredCounselor) {
+      alert("Please choose an active preferred counselor.");
       return;
     }
-    if (counselingTimeUnavailable(form.date, form.time)) {
-      alert("That counseling time is already reserved. Choose another.");
+    if (isRoleConflictRelevantConcern(form.category) && !form.roleConflict) {
+      alert("Please answer the role-conflict question for an academic or teacher-related concern.");
+      return;
+    }
+    if (isRoleConflictRelevantConcern(form.category) && form.roleConflict === "yes") {
+      alert("Please choose a different preferred counselor to avoid a teacher-student role conflict.");
       return;
     }
     if (!window.confirm([
       "Submit this counseling request?", "",
+      `Preferred counselor: ${preferredCounselor.name || preferredCounselor.counselorName || "Guidance Counselor"}`,
       `Concern: ${form.category}`,
       `Mode: ${form.mode}`,
       `Date: ${formattedRequestDate(form.date)}`,
@@ -4724,8 +4752,11 @@ function Consultations() {
 
     try {
       setSubmittingRequest(true);
-      await submitCounselingRequest(form);
-      setForm({ ...emptyRequest });
+      await submitCounselingRequest({
+        ...form,
+        roleConflict: form.roleConflict === "yes"
+      });
+      setForm({ ...emptyRequest, preferredCounselorId: currentAssignedCounselorId || "" });
       alert("Your counseling request was submitted successfully.");
     } catch (error) {
       console.error("Counseling request submission failed:", error);
@@ -4764,6 +4795,17 @@ function Consultations() {
         row.category ||
         "",
 
+      preferredCounselorId:
+        row.preferredCounselorId ||
+        row.assignedCounselorId ||
+        currentAssignedCounselorId ||
+        "",
+
+      roleConflict:
+        row.roleConflictChecked === true
+          ? "no"
+          : "",
+
       message:
         row.message ||
         ""
@@ -4796,14 +4838,25 @@ function Consultations() {
       alert("Choose an available counseling time.");
       return;
     }
-    if (counselingTimeUnavailable(editForm.date, editForm.time, row.id)) {
-      alert("That counseling time is no longer available. Choose another.");
+    const preferredCounselor = activeDepartmentCounselors.find(
+      counselor => (counselor.counselorId || counselor.id) === editForm.preferredCounselorId
+    );
+    if (!preferredCounselor) {
+      alert("Please choose an active preferred counselor.");
+      return;
+    }
+    if (isRoleConflictRelevantConcern(editForm.category) && !editForm.roleConflict) {
+      alert("Please answer the role-conflict question for an academic or teacher-related concern.");
+      return;
+    }
+    if (isRoleConflictRelevantConcern(editForm.category) && editForm.roleConflict === "yes") {
+      alert("Please choose a different preferred counselor to avoid a teacher-student role conflict.");
       return;
     }
     if (!window.confirm("Save changes to this pending counseling request?")) return;
     try {
       setSavingEdit(true);
-      await editCounselingRequest(row.id, editForm);
+      await editCounselingRequest(row.id, { ...editForm, roleConflict: editForm.roleConflict === "yes" });
       setEditingId(null);
       setEditForm(null);
       alert("Your counseling request was updated successfully.");
@@ -4820,8 +4873,7 @@ function Consultations() {
     rowsAreLoading(
       rows,
       myCounselorAssignments,
-      departmentCounselors,
-      counselorScheduleSlots
+      departmentCounselors
     );
 
 
@@ -4829,8 +4881,7 @@ function Consultations() {
     firstRowsError(
       rows,
       myCounselorAssignments,
-      departmentCounselors,
-      counselorScheduleSlots
+      departmentCounselors
     );
 
 
@@ -5044,6 +5095,36 @@ function Consultations() {
           </label>
 
 
+          <label>
+            Preferred counselor
+            <select
+              value={form.preferredCounselorId}
+              required
+              onChange={event =>
+                setForm({
+                  ...form,
+                  preferredCounselorId: event.target.value,
+                  roleConflict: ""
+                })
+              }
+            >
+              <option value="">Choose preferred counselor</option>
+              {activeDepartmentCounselors.map(counselor => {
+                const counselorId = counselor.counselorId || counselor.id;
+                return (
+                  <option key={counselorId} value={counselorId}>
+                    {counselor.name || counselor.counselorName || "Guidance Counselor"}
+                    {counselor.department ? ` — ${counselor.department}` : ""}
+                  </option>
+                );
+              })}
+            </select>
+            <small className="field-helper-text">
+              You may choose an active Guidance Counselor. Your preferred counselor can review the request, subject to role-conflict and scheduling checks.
+            </small>
+          </label>
+
+
           <div className="counseling-date-field">
 
             <label>
@@ -5107,25 +5188,8 @@ function Consultations() {
                   <option
                     key={time}
                     value={time}
-                    disabled={
-                      Boolean(
-                        form.date &&
-                        counselingTimeUnavailable(
-                          form.date,
-                          time
-                        )
-                      )
-                    }
                   >
-                    {
-                      form.date &&
-                      counselingTimeUnavailable(
-                        form.date,
-                        time
-                      )
-                        ? `${time} — Unavailable`
-                        : time
-                    }
+                    {time}
                   </option>
 
                 )
@@ -5161,33 +5225,36 @@ function Consultations() {
                 Select concern
               </option>
 
-              <option>
-                Academic concern
-              </option>
-
-              <option>
-                Anxiety or stress
-              </option>
-
-              <option>
-                Family concern
-              </option>
-
-              <option>
-                Workplace concern
-              </option>
-
-              <option>
-                Financial concern
-              </option>
-
-              <option>
-                Other
-              </option>
+              {COUNSELING_CONCERNS.map(item => (
+                <option key={item.value} value={item.value}>
+                  {item.value}
+                </option>
+              ))}
 
             </select>
 
           </label>
+
+
+          {isRoleConflictRelevantConcern(form.category) && (
+            <label>
+              Counselor role-conflict check
+              <select
+                value={form.roleConflict}
+                required
+                onChange={event => setForm({ ...form, roleConflict: event.target.value })}
+              >
+                <option value="">Select an answer</option>
+                <option value="no">No — this counselor is not currently my teacher/instructor</option>
+                <option value="yes">Yes — this counselor is currently my teacher/instructor</option>
+              </select>
+              {form.roleConflict === "yes" && (
+                <div className="role-conflict-warning">
+                  Please select another preferred counselor so the academic/teacher-related concern can be handled without a role conflict.
+                </div>
+              )}
+            </label>
+          )}
 
 
           <label>
@@ -5366,6 +5433,31 @@ function Consultations() {
                             </label>
 
 
+                            <label>
+                              Preferred counselor
+                              <select
+                                value={editForm.preferredCounselorId || ""}
+                                required
+                                onChange={event => setEditForm({
+                                  ...editForm,
+                                  preferredCounselorId: event.target.value,
+                                  roleConflict: ""
+                                })}
+                              >
+                                <option value="">Choose preferred counselor</option>
+                                {activeDepartmentCounselors.map(counselor => {
+                                  const counselorId = counselor.counselorId || counselor.id;
+                                  return (
+                                    <option key={counselorId} value={counselorId}>
+                                      {counselor.name || counselor.counselorName || "Guidance Counselor"}
+                                      {counselor.department ? ` — ${counselor.department}` : ""}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </label>
+
+
                             <div className="counseling-date-field">
 
                               <label>
@@ -5429,51 +5521,8 @@ function Consultations() {
                                     <option
                                       key={time}
                                       value={time}
-                                      disabled={
-                                        Boolean(
-                                          editForm.date &&
-                                          counselorScheduleSlots.some(
-                                            slot =>
-                                              slot.counselorId ===
-                                                (
-                                                  row.assignedCounselorId ||
-                                                  currentAssignedCounselorId
-                                                ) &&
-                                              slot.date ===
-                                                editForm.date &&
-                                              slot.time ===
-                                                time &&
-                                              activeCounselingSlotState(
-                                                slot.state
-                                              ) &&
-                                              slot.consultationId !==
-                                                row.id
-                                          )
-                                        )
-                                      }
                                     >
-                                      {
-                                        editForm.date &&
-                                        counselorScheduleSlots.some(
-                                          slot =>
-                                            slot.counselorId ===
-                                              (
-                                                row.assignedCounselorId ||
-                                                currentAssignedCounselorId
-                                              ) &&
-                                            slot.date ===
-                                              editForm.date &&
-                                            slot.time ===
-                                              time &&
-                                            activeCounselingSlotState(
-                                              slot.state
-                                            ) &&
-                                            slot.consultationId !==
-                                              row.id
-                                        )
-                                          ? `${time} — Unavailable`
-                                          : time
-                                      }
+                                      {time}
                                     </option>
 
                                   )
@@ -5506,36 +5555,39 @@ function Consultations() {
                               >
 
                                 <option value="" disabled>
-                Select concern
-              </option>
-
-              <option>
-                                  Academic concern
+                                  Select concern
                                 </option>
 
-                                <option>
-                                  Anxiety or stress
-                                </option>
-
-                                <option>
-                                  Family concern
-                                </option>
-
-                                <option>
-                                  Workplace concern
-                                </option>
-
-                                <option>
-                                  Financial concern
-                                </option>
-
-                                <option>
-                                  Other
-                                </option>
+                                {COUNSELING_CONCERNS.map(item => (
+                                  <option key={item.value} value={item.value}>
+                                    {item.value}
+                                  </option>
+                                ))}
 
                               </select>
 
                             </label>
+
+
+                            {isRoleConflictRelevantConcern(editForm.category) && (
+                              <label>
+                                Counselor role-conflict check
+                                <select
+                                  value={editForm.roleConflict || ""}
+                                  required
+                                  onChange={event => setEditForm({ ...editForm, roleConflict: event.target.value })}
+                                >
+                                  <option value="">Select an answer</option>
+                                  <option value="no">No — this counselor is not currently my teacher/instructor</option>
+                                  <option value="yes">Yes — this counselor is currently my teacher/instructor</option>
+                                </select>
+                                {editForm.roleConflict === "yes" && (
+                                  <div className="role-conflict-warning">
+                                    Select another preferred counselor before saving this academic/teacher-related request.
+                                  </div>
+                                )}
+                              </label>
+                            )}
 
 
                             <label>
@@ -5687,11 +5739,11 @@ function Consultations() {
                                     "0.84rem"
                                 }}
                               >
-                                Assigned counselor:
+                                Preferred counselor:
                                 {" "}
                                 <strong>
                                   {
-                                    row.assignedCounselorName
+                                    row.preferredCounselorName || row.assignedCounselorName
                                   }
                                 </strong>
 
@@ -9997,14 +10049,14 @@ function UserNotificationsContent({ user }) {
       row.sourceId
     ) {
 
-      // Counselors review assigned assessments in Cases, not Monitoring.
+      // Counselors review assigned assessments in Cases, not the student Results page.
       if (user.role === "counselor") {
         navigate(`/cases?case=${encodeURIComponent(row.sourceId)}`);
         return;
       }
 
       navigate(
-        "/monitoring",
+        "/results",
         {
           state: {
             assessmentId:
@@ -10448,7 +10500,7 @@ function UserMonitoringContent({
           "Not enough reviewed assessments",
 
         summary:
-          "At least two counselor-reviewed assessments are needed to show a monitoring-severity trend."
+          "At least two counselor-reviewed assessments are needed to show an assessment-severity trend."
       };
     }
 
@@ -10478,7 +10530,7 @@ function UserMonitoringContent({
           "Not enough comparable records",
 
         summary:
-          "The available reviewed assessments do not contain enough monitoring-severity information for comparison."
+          "The available reviewed assessments do not contain enough assessment-severity information for comparison."
       };
     }
 
@@ -10493,10 +10545,10 @@ function UserMonitoringContent({
           "improving",
 
         label:
-          "Lower monitoring severity",
+          "Lower assessment severity",
 
         summary:
-          "The latest counselor-reviewed assessment has a lower standardized monitoring severity than the previous reviewed assessment."
+          "The latest counselor-reviewed assessment has a lower standardized assessment severity than the previous reviewed assessment."
       };
     }
 
@@ -10511,10 +10563,10 @@ function UserMonitoringContent({
           "worsening",
 
         label:
-          "Higher monitoring severity",
+          "Higher assessment severity",
 
         summary:
-          "The latest counselor-reviewed assessment has a higher standardized monitoring severity than the previous reviewed assessment."
+          "The latest counselor-reviewed assessment has a higher standardized assessment severity than the previous reviewed assessment."
       };
     }
 
@@ -10524,10 +10576,10 @@ function UserMonitoringContent({
         "stable",
 
       label:
-        "Same monitoring severity",
+        "Same assessment severity",
 
       summary:
-        "The latest and previous counselor-reviewed assessments have the same standardized monitoring severity."
+        "The latest and previous counselor-reviewed assessments have the same standardized assessment severity."
     };
   }
 
@@ -10616,15 +10668,15 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Mental Health Monitoring"
-          subtitle="Your monitoring page shows counselor-reviewed status and severity only. Detailed assessment scores are private to authorized Guidance Counselors."
+          title="Psychological Assessment Results"
+          subtitle="Your Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
         <section className="panel">
 
           <Empty
-            text="Loading monitoring data..."
+            text="Loading assessment results..."
           />
 
         </section>
@@ -10642,8 +10694,8 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Mental Health Monitoring"
-          subtitle="Your monitoring page shows counselor-reviewed status and severity only. Detailed assessment scores are private to authorized Guidance Counselors."
+          title="Psychological Assessment Results"
+          subtitle="Your Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
@@ -10661,8 +10713,8 @@ function UserMonitoringContent({
     <>
 
       <PageTitle
-        title="Mental Health Monitoring"
-        subtitle="Your monitoring page shows counselor-reviewed status and severity only. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores are visible only to authorized Guidance Counselors and Super Admin."
+        title="Psychological Assessment Results"
+        subtitle="Your Results page shows counselor-reviewed status, severity, date taken, and the screening tools used. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores remain counselor-only."
       />
 
 
@@ -10684,9 +10736,9 @@ function UserMonitoringContent({
 
 
             <p>
-              There is no monitoring record because you have not submitted an assessment yet.
+              There is no assessment result because you have not submitted an assessment yet.
               Complete a psychological assessment first. Your assigned Guidance Counselor
-              must review it before a reviewed monitoring severity appears. A trend requires
+              must review it before a reviewed assessment severity appears. A trend requires
               at least two counselor-reviewed assessments. Detailed scores stay private.
             </p>
 
@@ -10726,8 +10778,8 @@ function UserMonitoringContent({
 
               <p>
                 You have submitted an assessment, but MindTrack will not show
-                a reviewed monitoring state until a Guidance Counselor reviews
-                the case. This is why the monitoring summary and trend do not have
+                a reviewed result until a Guidance Counselor reviews
+                the case. This is why the result summary and trend do not have
                 reviewed results yet. A trend also needs two reviewed assessments.
               </p>
 
@@ -10766,9 +10818,9 @@ function UserMonitoringContent({
               {notificationAssessment && (
 
                 <section className="monitoring-notification-banner">
-                  You opened Monitoring from an assessment notification.
+                  You opened Results from an assessment notification.
                   The information shown below contains only user-visible
-                  monitoring details, not assessment scores.
+                  reviewed result details, not assessment scores.
                 </section>
 
               )}
@@ -10785,7 +10837,7 @@ function UserMonitoringContent({
                   <div>
 
                     <span className="monitoring-kicker">
-                      Monitoring Severity Trend
+                      Assessment Result Trend
                     </span>
 
                     <h2>
@@ -10828,18 +10880,18 @@ function UserMonitoringContent({
 
 
                 <div className="notice monitoring-trend-note">
-                  This comparison uses only the counselor-reviewed MindTrack
-                  monitoring severity. Numerical assessment scores are not
+                  This comparison uses only the counselor-reviewed assessment
+                  severity category. Numerical assessment scores are not
                   displayed to the user.
                 </div>
 
               </section>
 
 
-              <section className="panel" aria-label="Reviewed monitoring history">
-                <h2>Reviewed Monitoring History</h2>
+              <section className="panel" aria-label="Reviewed assessment results history">
+                <h2>Reviewed Assessment Results</h2>
                 <p>
-                  This chart shows up to eight counselor-reviewed monitoring
+                  This chart shows up to eight counselor-reviewed assessment
                   severity labels in chronological order. It does not display
                   questionnaire scores, answers, or a clinical diagnosis.
                 </p>
@@ -10849,7 +10901,7 @@ function UserMonitoringContent({
                     are needed to show a history comparison.
                   </div>
                 ) : (
-                  <div className="phase9-severity-history" role="list" aria-label="Monitoring severity by assessment date">
+                  <div className="phase9-severity-history" role="list" aria-label="Assessment severity by assessment date">
                     {reviewedSeverityHistory.map((row, index) => (
                       <div className="phase9-severity-item" role="listitem" key={row.assessmentId || row.id || index}>
                         <span className="phase9-severity-date">
@@ -10891,7 +10943,7 @@ function UserMonitoringContent({
                   <div>
 
                     <span className="monitoring-kicker">
-                      Current Reviewed Monitoring State
+                      Current Reviewed Result
                     </span>
 
 
@@ -10963,6 +11015,23 @@ function UserMonitoringContent({
 
                   </div>
 
+
+                  <div className="monitoring-status-item">
+                    <span>Date Taken</span>
+                    <strong>{formatRecordDateTime(latest.createdAt)}</strong>
+                  </div>
+
+
+                  <div className="monitoring-status-item">
+                    <span>Assessment Tools Used</span>
+                    <strong>
+                      {(latest.instrumentTitles?.length
+                        ? latest.instrumentTitles
+                        : [WHO5_TITLE, PHQ9_TITLE, GAD7_TITLE, DASS21_TITLE]
+                      ).join(", ")}
+                    </strong>
+                  </div>
+
                 </div>
 
 
@@ -10971,7 +11040,7 @@ function UserMonitoringContent({
                   <div className="monitoring-counselor-note">
 
                     <strong>
-                      Monitoring Recommendation
+                      Counselor Recommendation
                     </strong>
 
                     <p>
@@ -11029,7 +11098,7 @@ function UserMonitoringContent({
                     </h2>
 
                     <p>
-                      Review status and monitoring severity is shown from
+                      Review status and assessment severity are shown from
                       newest to oldest. Detailed assessment scores remain
                       counselor-only.
                     </p>
@@ -11462,7 +11531,7 @@ function StudentHistory({ user }) {
                     </th>
 
                     <th>
-                      Monitoring Severity
+                      Assessment Severity
                     </th>
 
                     <th>
@@ -12747,8 +12816,8 @@ function Cases() {
             <p>
               {
                 isSuperAdmin
-                  ? "Filter user cases by college, program, and latest monitoring severity."
-                  : "Filter user cases by program and latest monitoring severity."
+                  ? "Filter user cases by college, program, and latest assessment severity."
+                  : "Filter user cases by program and latest assessment severity."
               }
             </p>
 
@@ -13534,7 +13603,7 @@ function Cases() {
                         <div className="review-request-detail-item">
 
                           <span>
-                            Standardized Monitoring Severity
+                            Standardized Assessment Severity
                           </span>
 
                           <strong>
@@ -13601,7 +13670,7 @@ function Cases() {
                         <div className="review-request-detail-item full">
 
                           <span>
-                            Monitoring Recommendation
+                            Counselor Recommendation
                           </span>
 
                           <strong className="review-request-details-text">
@@ -13645,7 +13714,7 @@ function Cases() {
                       <div className="review-request-detail-item">
 
                         <span>
-                          Legacy Monitoring Score
+                          Legacy Assessment Score
                         </span>
 
                         <strong>
@@ -14203,7 +14272,14 @@ function CounselingRequestsManagement() {
               priority:
                 latestAssessment
                   ?.priority ||
-                "No Assessment"
+                "No Assessment",
+
+              urgencyLevel:
+                row.urgencyLevel ||
+                counselingUrgencyForConcern(row.category),
+
+              urgencyRank:
+                Number(row.urgencyRank || counselingUrgencyRank(row.category))
 
             };
           }
@@ -14262,6 +14338,12 @@ function CounselingRequestsManagement() {
   const [
     statusFilter,
     setStatusFilter
+  ] = useState("all");
+
+
+  const [
+    urgencyFilter,
+    setUrgencyFilter
   ] = useState("all");
 
 
@@ -14371,26 +14453,38 @@ function CounselingRequestsManagement() {
             "Pending approval") === statusFilter;
 
 
+        const matchesUrgency =
+          urgencyFilter === "all" ||
+          (row.urgencyLevel || counselingUrgencyForConcern(row.category)) === urgencyFilter;
+
+
         return (
           matchesCollege &&
           matchesProgram &&
-          matchesStatus
+          matchesStatus &&
+          matchesUrgency
         );
       }
     );
 
 
   const actionableRequestRows =
-    filteredRequestRows.filter(
-      row =>
-        !Number(
-          row.sessionNumber ||
-          0
-        ) &&
-        !counselingRequestHiddenFromRequestList(
-          row.status
-        )
-    );
+    filteredRequestRows
+      .filter(
+        row =>
+          !Number(
+            row.sessionNumber ||
+            0
+          ) &&
+          !counselingRequestHiddenFromRequestList(
+            row.status
+          )
+      )
+      .sort((a, b) =>
+        Number(b.urgencyRank || counselingUrgencyRank(b.category)) -
+          Number(a.urgencyRank || counselingUrgencyRank(a.category)) ||
+        newestRecordFirst(a, b)
+      );
 
 
   const groupedRequestUsers =
@@ -14462,8 +14556,10 @@ function CounselingRequestsManagement() {
 
               rows:
                 [...group.rows]
-                  .sort(
-                    newestRecordFirst
+                  .sort((a, b) =>
+                    Number(b.urgencyRank || counselingUrgencyRank(b.category)) -
+                      Number(a.urgencyRank || counselingUrgencyRank(a.category)) ||
+                    newestRecordFirst(a, b)
                   )
             })
           )
@@ -14472,6 +14568,16 @@ function CounselingRequestsManagement() {
               a,
               b
             ) => {
+
+              const urgencyDifference =
+                Number(b.rows[0]?.urgencyRank || counselingUrgencyRank(b.rows[0]?.category)) -
+                Number(a.rows[0]?.urgencyRank || counselingUrgencyRank(a.rows[0]?.category));
+
+
+              if (urgencyDifference !== 0) {
+                return urgencyDifference;
+              }
+
 
               const newestDifference =
                 newestRecordFirst(
@@ -15508,8 +15614,8 @@ function CounselingRequestsManagement() {
 
             <p>
               {isSuperAdmin
-                ? "Review requests needing action. Filter by college, program, or status."
-                : "Review requests needing action. Filter by program or request status."}
+                ? "Review requests needing action. Urgent safety-related concerns are placed first; filter by college, program, status, or urgency."
+                : "Review requests needing action. Urgent safety-related concerns are placed first; filter by program, status, or urgency."}
             </p>
 
           </div>
@@ -15535,8 +15641,8 @@ function CounselingRequestsManagement() {
         <div
           className={
             isSuperAdmin
-              ? "counselor-filter-grid three-columns"
-              : "counselor-filter-grid"
+              ? "counselor-filter-grid four-columns"
+              : "counselor-filter-grid three-columns"
           }
         >
 
@@ -15641,6 +15747,29 @@ function CounselingRequestsManagement() {
 
           </label>
 
+
+          <label>
+            Counseling Urgency
+            <select
+              value={urgencyFilter}
+              onChange={event => setUrgencyFilter(event.target.value)}
+            >
+              <option value="all">All urgency levels</option>
+              <option value="Urgent">Urgent</option>
+              <option value="Standard">Standard</option>
+            </select>
+          </label>
+
+        </div>
+
+        <div className="counseling-urgency-legend" aria-label="Counseling urgency color legend">
+          {COUNSELING_URGENCY_LEGEND.map(item => (
+            <div key={item.level} className="counseling-urgency-legend-item">
+              <span className={`counseling-urgency-dot ${item.level.toLowerCase()}`} aria-hidden="true" />
+              <strong>{item.level}</strong>
+              <span>{item.description}</span>
+            </div>
+          ))}
         </div>
 
       <div className="counseling-request-list-panel" style={{ marginTop: 24 }}>
@@ -15676,12 +15805,17 @@ function CounselingRequestsManagement() {
 
                     <div className="counseling-request-user-main">
 
-                      <strong>
-                        {
-                          group.ownerName ||
-                          "User"
-                        }
-                      </strong>
+                      <div className="counseling-request-user-title-row">
+                        <strong>
+                          {
+                            group.ownerName ||
+                            "User"
+                          }
+                        </strong>
+                        <span className={`counseling-urgency-badge ${(group.rows?.[0]?.urgencyLevel || counselingUrgencyForConcern(group.rows?.[0]?.category)).toLowerCase()}`}>
+                          {group.rows?.[0]?.urgencyLevel || counselingUrgencyForConcern(group.rows?.[0]?.category)}
+                        </span>
+                      </div>
 
 
                       <div className="counseling-request-user-meta">
@@ -16094,7 +16228,7 @@ function CounselingRequestsManagement() {
                   <div className="review-request-detail-item">
 
                     <span>
-                      Severity
+                      Latest Assessment Severity
                     </span>
 
                     <strong>
@@ -16104,6 +16238,24 @@ function CounselingRequestsManagement() {
                       }
                     </strong>
 
+                  </div>
+
+
+                  <div className="review-request-detail-item">
+                    <span>Counseling Urgency</span>
+                    <strong>
+                      <span className={`counseling-urgency-badge ${(selected.urgencyLevel || counselingUrgencyForConcern(selected.category)).toLowerCase()}`}>
+                        {selected.urgencyLevel || counselingUrgencyForConcern(selected.category)}
+                      </span>
+                    </strong>
+                  </div>
+
+
+                  <div className="review-request-detail-item">
+                    <span>Preferred Counselor</span>
+                    <strong>
+                      {selected.preferredCounselorName || selected.assignedCounselorName || "Not provided"}
+                    </strong>
                   </div>
 
 
@@ -16552,7 +16704,7 @@ function CounselingRequestsManagement() {
                                 setPrivateNotesMessage("");
                               }
                             }
-                            placeholder="Record follow-up steps, referrals, monitoring actions, or other recommendations."
+                            placeholder="Record follow-up steps, referrals, case actions, or other recommendations."
                           />
                         </label>
 
@@ -18918,7 +19070,7 @@ function FeedbackAnalytics() {
         if (!active || version !== requestVersion) return;
         console.error("Unable to load Firebase feedback analytics:", err);
         setFeedbackRows([]);
-        setFeedbackError(err?.message || "Unable to load feedback analytics.");
+        setFeedbackError(err?.message || "Unable to load feedback summary.");
       } finally {
         if (active && version === requestVersion) setLoadingFeedback(false);
       }
@@ -19370,19 +19522,19 @@ function Reports() {
     { title: "Overview", options: [
       { id: "overview", label: "Key statistics" }
     ] },
-    { title: "Assessment analytics", options: [
+    { title: "Assessment filters", options: [
       { id: "assessmentCollege", label: "By college / office" },
       { id: "assessmentProgram", label: "By program" },
       { id: "assessmentUserType", label: "By user type" },
       { id: "assessmentSex", label: "By sex" }
     ] },
-    { title: "Counseling analytics", options: [
+    { title: "Counseling filters", options: [
       { id: "counselingCollege", label: "By college / office" },
       { id: "counselingProgram", label: "By program" },
       { id: "counselingUserType", label: "By user type" },
       { id: "counselingSex", label: "By sex" }
     ] },
-    { title: "Referral analytics", options: [
+    { title: "Referral filters", options: [
       { id: "referralOverview", label: "Referral statistics" },
       { id: "referralUrgency", label: "By urgency" },
       { id: "referralMonth", label: "Monthly trend" },
@@ -19423,8 +19575,8 @@ function Reports() {
   if (reportsLoading) {
     return (
       <>
-        <PageTitle title="Reports and Analytics" subtitle="Assessment, counseling, and referral analytics." />
-        <section className="panel"><Empty text="Loading analytics from MindTrack..." /></section>
+        <PageTitle title="Reports and Filtering" subtitle="Assessment, counseling, referral, and transfer records with practical filters and summaries." />
+        <section className="panel"><Empty text="Loading report filters and summaries from MindTrack..." /></section>
       </>
     );
   }
@@ -19432,7 +19584,7 @@ function Reports() {
   if (reportsError) {
     return (
       <>
-        <PageTitle title="Reports and Analytics" subtitle="Assessment, counseling, and referral analytics." />
+        <PageTitle title="Reports and Filtering" subtitle="Assessment, counseling, referral, and transfer records with practical filters and summaries." />
         <div className="error-box">
           {reportsError}
           <br />
@@ -20159,7 +20311,7 @@ function Reports() {
       <div className="analytics-print-header">
 
         <h1>
-          MindTrack Reports and Analytics
+          MindTrack Reports and Filtering
         </h1>
 
         <p>
@@ -20172,11 +20324,11 @@ function Reports() {
 
 
       <PageTitle
-        title="Reports and Analytics"
-        subtitle="Choose an analytics category below to keep the report focused and easier to review."
+        title="Reports and Filtering"
+        subtitle="Choose a report category below, then use the filters to keep the results focused and easier to review."
       />
 
-      <nav className="analytics-report-tabs" aria-label="Analytics categories">
+      <nav className="analytics-report-tabs" aria-label="Report filtering categories">
         {[
           ["overview", "Overview"],
           ["assessment", "Assessment Cases"],
@@ -20204,7 +20356,7 @@ function Reports() {
         <div>
 
           <strong>
-            Analytics scope
+            Filter scope
           </strong>
 
           <span>
@@ -20406,7 +20558,7 @@ function Reports() {
       <div className="analytics-section-heading analytics-print-section" data-print-selected={printGroupSelected(["assessmentCollege","assessmentProgram","assessmentUserType","assessmentSex"]) ? "true" : "false"}>
 
         <h2>
-          Assessment Case Analytics
+          Assessment Case Summary
         </h2>
 
         <p>
@@ -20422,7 +20574,7 @@ function Reports() {
         subtitle="Minimal / none, Mild, Moderate, Moderately severe, Severe, and Extremely Severe assessment cases for each college or office."
         rows={priorityByCollege}
         series={prioritySeries}
-        emptyText="No assessment cases are available for college-level analytics."
+        emptyText="No assessment cases match the current college filter."
       />
 
 
@@ -20432,7 +20584,7 @@ function Reports() {
         subtitle="Severity distribution for each academic program. Accounts without a program are grouped as No program / N/A."
         rows={priorityByProgram}
         series={prioritySeries}
-        emptyText="No assessment cases are available for program-level analytics."
+        emptyText="No assessment cases match the current program filter."
       />
 
 
@@ -20442,7 +20594,7 @@ function Reports() {
         subtitle="Severity distribution for Student, Teaching, and Non-teaching users."
         rows={priorityByUserType}
         series={prioritySeries}
-        emptyText="No assessment cases are available for user-type analytics."
+        emptyText="No assessment cases match the current user-type filter."
       />
 
 
@@ -20452,7 +20604,7 @@ function Reports() {
         subtitle="Severity distribution using the Male/Female value stored in the user's public account profile."
         rows={priorityBySex}
         series={prioritySeries}
-        emptyText="No assessment cases are available for sex-level analytics."
+        emptyText="No assessment cases match the current sex filter."
       />
 
 
@@ -20462,7 +20614,7 @@ function Reports() {
       <div className="analytics-section-heading analytics-print-section" data-print-selected={printGroupSelected(["counselingCollege","counselingProgram","counselingUserType","counselingSex"]) ? "true" : "false"}>
 
         <h2>
-          Counseling Analytics
+          Counseling Summary
         </h2>
 
         <p>
@@ -20478,7 +20630,7 @@ function Reports() {
         subtitle="Total counseling requests and scheduled counseling records for each college or office."
         rows={counselingByCollege}
         series={counselingSeries}
-        emptyText="No counseling records are available for college-level analytics."
+        emptyText="No counseling records match the current college filter."
       />
 
 
@@ -20488,7 +20640,7 @@ function Reports() {
         subtitle="Counseling requests and scheduled counseling records grouped by academic program."
         rows={counselingByProgram}
         series={counselingSeries}
-        emptyText="No counseling records are available for program-level analytics."
+        emptyText="No counseling records match the current program filter."
       />
 
 
@@ -20498,7 +20650,7 @@ function Reports() {
         subtitle="Counseling requests and scheduled counseling records for Student, Teaching, and Non-teaching users."
         rows={counselingByUserType}
         series={counselingSeries}
-        emptyText="No counseling records are available for user-type analytics."
+        emptyText="No counseling records match the current user-type filter."
       />
 
 
@@ -20508,7 +20660,7 @@ function Reports() {
         subtitle="Counseling requests and scheduled counseling records grouped by Male/Female account profile value."
         rows={counselingBySex}
         series={counselingSeries}
-        emptyText="No counseling records are available for sex-level analytics."
+        emptyText="No counseling records match the current sex filter."
       />
 
 
@@ -20516,7 +20668,7 @@ function Reports() {
 
       <div className={`analytics-tab-panel ${activeReportTab === "referrals" ? "active" : ""}`}>
       <div className="analytics-section-heading analytics-print-section" data-print-selected={printGroupSelected(["referralUrgency","referralMonth","referralOverview"]) ? "true" : "false"}>
-        <h2>Referral Analytics</h2>
+        <h2>Referral Summary</h2>
         <p>Referral counts are grouped by current status, urgency, and month (Philippine time). Counselor reports include referrals assigned to them or involving currently assigned students.</p>
       </div>
 
@@ -20566,7 +20718,7 @@ function Reports() {
 
       <div className={`analytics-tab-panel ${activeReportTab === "transfers" ? "active" : ""}`}>
       <div className="analytics-section-heading analytics-print-section" data-print-selected={printGroupSelected(["transferOverview", "transferStatus"]) ? "true" : "false"}>
-        <h2>Counselor Transfer Analytics</h2>
+        <h2>Counselor Transfer Summary</h2>
         <p>Transfer requests and their current statuses. Approved transfers are counted separately from pending requests.</p>
       </div>
       <div className="stat-grid analytics-print-section" data-print-selected={isPrintSectionSelected("transferOverview") ? "true" : "false"}>
@@ -21000,7 +21152,7 @@ function CaseTable({
             </th>
 
             <th>
-              Monitoring Severity
+              Assessment Severity
             </th>
 
             <th>
@@ -21420,7 +21572,7 @@ export default function App() {
 
                 <Route
 
-                  path="/monitoring"
+                  path="/results"
 
                   element={
                     <RoleProtected
@@ -21430,6 +21582,12 @@ export default function App() {
                     </RoleProtected>
                   }
 
+                />
+
+
+                <Route
+                  path="/monitoring"
+                  element={<Navigate to="/results" replace />}
                 />
 
 

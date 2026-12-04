@@ -2,6 +2,8 @@ import { deleteDoc, doc, getDoc, runTransaction, serverTimestamp, updateDoc } fr
 import { db } from "./mysqlData";
 import { requireRole, dispatchMindTrackEvent } from "./firebaseData";
 
+const ASSESSMENT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
 async function assessmentRef(id) {
   if (!id) throw new Error("Assessment ID is missing.");
   const ref = doc(db, "assessments", id);
@@ -21,8 +23,11 @@ export async function updateAssessmentCase({ assessmentId, status, remarks = "" 
   ];
   if (!finalStatuses.includes(cleanStatus)) throw new Error("Choose a valid final assessment status.");
 
-  // Finalizing the case and releasing its eligibility lock MUST be atomic.
-  // Never swallow lock errors: doing so leaves students unable to retake.
+  // Finalizing the case and starting the 14-day reassessment cooldown MUST be atomic.
+  // Never swallow lock errors: doing so can leave assessment eligibility inconsistent.
+  const concludedAt = new Date();
+  const nextEligibleAt = new Date(concludedAt.getTime() + ASSESSMENT_COOLDOWN_MS);
+
   await runTransaction(db, async tx => {
     const current = await tx.get(ref);
     if (!current.exists()) throw new Error("Assessment case was not found.");
@@ -48,8 +53,10 @@ export async function updateAssessmentCase({ assessmentId, status, remarks = "" 
       updatedAt: serverTimestamp(),
     });
     tx.update(lockRef, {
-      status: "Concluded",
-      concludedAt: serverTimestamp(),
+      status: "Cooldown",
+      concludedAt: concludedAt.toISOString(),
+      nextEligibleAt: nextEligibleAt.toISOString(),
+      earlyReassessmentAllowed: false,
       updatedAt: serverTimestamp(),
     });
   });
@@ -66,6 +73,7 @@ export async function deleteAssessmentCase(assessmentId) {
       status: "Eligible",
       latestAssessmentId: "",
       earlyReassessmentAllowed: true,
+      nextEligibleAt: null,
       updatedAt: serverTimestamp(),
     }).catch(() => {});
   }

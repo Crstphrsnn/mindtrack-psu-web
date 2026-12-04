@@ -22,6 +22,23 @@ const keysOnly = (old, next, allowed) => [...new Set([...Object.keys(old || {}),
   JSON.stringify(old?.[key]) === JSON.stringify(next?.[key]) || allowed.includes(key));
 const hasChanged = (old, next, field) => JSON.stringify(old?.[field]) !== JSON.stringify(next?.[field]);
 const same = (a,b) => String(a || '') === String(b || '');
+const urgentCounselingConcerns = new Set([
+  'Immediate personal safety concern','Physical Abuse','Sexual Abuse','Rape or Sexual Assault',
+  'Family Violence','Sexual Harassment','Threats','Severe Bullying or Cyberbullying',
+  'Stalking or Persistent Harassment',
+]);
+const counselingUrgency = concern => urgentCounselingConcerns.has(String(concern || '').trim()) ? 'Urgent' : 'Standard';
+const counselingUrgencyRank = concern => counselingUrgency(concern) === 'Urgent' ? 2 : 1;
+const academicCounselingConcern = concern => String(concern || '').trim() === 'Academic or teacher-related concern';
+const cooldownEligible = lock => {
+  if (!lock || lock.earlyReassessmentAllowed === true || lock.status === 'Eligible') return true;
+  const status = String(lock.status || '').trim();
+  if (!['Cooldown','Concluded','Completed'].includes(status)) return false;
+  const explicit = Date.parse(lock.nextEligibleAt || '');
+  const concluded = Date.parse(lock.concludedAt || lock.updatedAt || '');
+  const next = Number.isFinite(explicit) ? explicit : Number.isFinite(concluded) ? concluded + 14 * 24 * 60 * 60 * 1000 : NaN;
+  return Number.isFinite(next) && Date.now() >= next;
+};
 
 export async function permitted({ conn, user, collection, id, action, before, after, lookup }) {
   const data = action === 'read' || action === 'delete' ? before : after;
@@ -91,21 +108,34 @@ export async function permitted({ conn, user, collection, id, action, before, af
       if (action === 'read') return self(user,id) || isAdmin || await assignedToMe(id);
       if (action === 'delete' || isAdmin && action !== 'read') return false;
       if (action === 'create') return self(user,id) && student(user) && after.ownerId === id && after.status === 'Active';
-      return (await assignedToMe(id)) && keysOnly(before,after,['status','concludedAt','updatedAt']) ||
-        self(user,id) && student(user) && ['Eligible','Concluded','Completed'].includes(before.status) && after.status === 'Active' &&
-        keysOnly(before,after,['ownerId','latestAssessmentId','status','earlyReassessmentAllowed','createdAt','updatedAt']);
+      return (await assignedToMe(id)) && keysOnly(before,after,['status','concludedAt','nextEligibleAt','earlyReassessmentAllowed','updatedAt']) ||
+        self(user,id) && student(user) && ['Eligible','Concluded','Completed','Cooldown'].includes(before.status) && after.status === 'Active' && cooldownEligible(before) &&
+        keysOnly(before,after,['ownerId','latestAssessmentId','status','earlyReassessmentAllowed','nextEligibleAt','createdAt','updatedAt']);
     // A student may clear their own draft, including the atomic submit transaction.
     // Other users (including Super Admin) cannot delete or read this draft.
     case 'assessmentProgress': return student(user) && self(user,id) &&
       (action === 'delete' ? !before || before.ownerId === user.id : action === 'read' ? !before || before.ownerId === user.id : after?.ownerId === user.id);
     case 'consultations': {
+      const validPreferredCounselor = async rowData => {
+        const preferredId = String(rowData?.preferredCounselorId || rowData?.assignedCounselorId || '');
+        if (!preferredId || preferredId !== String(rowData?.assignedCounselorId || '')) return false;
+        const directory = (await lookup('counselorDirectory', preferredId))?.data || {};
+        if (directory.active !== true) return false;
+        if (rowData.urgencyLevel !== counselingUrgency(rowData.category) || Number(rowData.urgencyRank) !== counselingUrgencyRank(rowData.category)) return false;
+        const academic = academicCounselingConcern(rowData.category);
+        if (rowData.roleConflictChecked !== academic) return false;
+        if (rowData.roleConflictDeclared !== false) return false;
+        return true;
+      };
       if (action === 'create') return student(user) && after.ownerId === user.id &&
         !after.lastTransferRequestId && !Array.isArray(after.previousCounselorIds) &&
-        after.assignedCounselorId === (await profileOf(user.id)).assignedCounselorId;
+        after.status === 'Pending approval' && String(after.counselorRemarks || '') === '' &&
+        await validPreferredCounselor(after);
       if (action === 'read') return owns(user,before) || isAdmin || isCounselor && (before.assignedCounselorId === user.id || historicalCase(before));
       if (isAdmin) return false;
       if (isCounselor && before.assignedCounselorId === user.id && keysOnly(before,after,['status','counselorRemarks','date','time','sessionNumber','lastSessionNumber','updatedAt'])) return true;
-      return owns(user,before) && after.ownerId === before.ownerId && after.status === before.status && keysOnly(before,after,['mode','date','time','category','concern','message','updatedAt']);
+      return owns(user,before) && after.ownerId === before.ownerId && after.status === before.status && await validPreferredCounselor(after) &&
+        keysOnly(before,after,['mode','date','time','category','concern','message','preferredCounselorId','preferredCounselorName','preferredCounselorDepartment','assignedCounselorId','assignedCounselorName','assignedCounselorDepartment','urgencyLevel','urgencyRank','roleConflictChecked','roleConflictDeclared','updatedAt']);
     }
     case 'counselingNotes':
       return !isAdmin && action !== 'delete' && await caseOwnedByCounselor(id);
@@ -123,14 +153,13 @@ export async function permitted({ conn, user, collection, id, action, before, af
       if (action === 'read') return true;
       if (isAdmin) return false;
       if (action === 'create') {
-        if (isCounselor && after.counselorId === user.id && await caseOwnedByCounselor(after.consultationId)) return true;
-        const c = await consultation(after.consultationId);
-        return student(user) && after.ownerId === user.id && after.counselorId === (await profileOf(user.id)).assignedCounselorId && after.state === 'held' && c.ownerId === user.id && c.assignedCounselorId === after.counselorId && same(c.date,after.date) && same(c.time,after.time);
+        return isCounselor && after.counselorId === user.id && after.state === 'booked' && await caseOwnedByCounselor(after.consultationId);
       }
-      if (action === 'update') return isCounselor && before.counselorId === user.id && after.counselorId === user.id;
+      if (action === 'update') return isCounselor && before.counselorId === user.id && after.counselorId === user.id &&
+        before.consultationId === after.consultationId && after.state === 'booked';
       if (isCounselor && before.counselorId === user.id) return true;
       const c = await consultation(before.consultationId);
-      return student(user) && before.ownerId === user.id && before.state === 'held' && c.ownerId === user.id && (!same(c.date,before.date) || !same(c.time,before.time));
+      return action === 'delete' && student(user) && before.ownerId === user.id && before.state === 'held' && c.ownerId === user.id;
     }
     case 'counselingActiveLocks': {
       if (action === 'read') return self(user,id) || isAdmin || await assignedToMe(id);
@@ -138,7 +167,7 @@ export async function permitted({ conn, user, collection, id, action, before, af
       if (action === 'delete') return false;
       const c = await consultation(after.consultationId);
       return self(user,id) && student(user) && after.ownerId === id && after.active === true && c.ownerId === id ||
-        (isCounselor && await assignedToMe(id) && after.ownerId === id && after.active === false && c.ownerId === id && c.assignedCounselorId === user.id);
+        (isCounselor && after.ownerId === id && after.active === false && c.ownerId === id && c.assignedCounselorId === user.id);
     }
     case 'individualInventory': {
       // Admin can see ONLY the server-redacted case overview, not confidential notes.

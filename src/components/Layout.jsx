@@ -26,7 +26,7 @@ const menu = {
   student: [
     ["/dashboard", "Home", Home],
     ["/assessment", "Assessment", ClipboardList],
-    ["/monitoring", "Monitoring", Activity],
+    ["/results", "Results", Activity],
     ["/consultations", "Counseling", Calendar],
     ["/notifications", "Notifications", Bell],
     ["/history", "History", FileText],

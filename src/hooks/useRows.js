@@ -211,6 +211,8 @@ export function useRows(name, filters = {}) {
               reviewedById: row.reviewedById || "",
               reviewedByName: row.reviewedByName || "",
               reviewedByRole: row.reviewedByRole || "",
+              assessmentVersion: row.assessmentVersion || "",
+              instrumentTitles: Array.isArray(row.instrumentTitles) ? row.instrumentTitles : [],
               createdAt: row.createdAt || null,
               updatedAt: row.updatedAt || null,
             }));
@@ -265,6 +267,7 @@ export function useDocumentRow(name, documentId) {
         latestAssessmentId: incoming.latestAssessmentId || "",
         status: incoming.status || "Eligible",
         concludedAt: incoming.concludedAt || null,
+        nextEligibleAt: incoming.nextEligibleAt || null,
         earlyReassessmentAllowed: incoming.earlyReassessmentAllowed === true,
         createdAt: incoming.createdAt || null,
         updatedAt: incoming.updatedAt || null,

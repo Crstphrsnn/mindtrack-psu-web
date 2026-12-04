@@ -14,7 +14,7 @@ export async function createNotification(payload) {
     notificationType: String(payload.notificationType || "counselor_update"),
     senderRole: sender.role || "",
     senderId: sender.id,
-    senderName: sender.name || "",
+    senderName: payload.hideSenderIdentity ? "" : (sender.name || ""),
     targetPath: String(payload.targetPath || "/notifications"),
     sourceType: String(payload.sourceType || ""),
     sourceId: payload.sourceId ? String(payload.sourceId) : "",

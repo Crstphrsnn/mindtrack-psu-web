@@ -156,6 +156,28 @@ async function sendActionEmail(email, name, purpose, token) {
   }
 }
 
+
+async function sendCounselingRequestEmail(email, urgencyLevel = 'Standard') {
+  if (!email || !emailConfigured()) return;
+  const urgent = String(urgencyLevel || '').trim().toLowerCase() === 'urgent';
+  const site = publicActionUrl().replace(/\/$/,'');
+  await sendConfiguredEmail({
+    to: email,
+    subject: urgent ? 'You have an urgent counseling request in MindTrack' : 'You have a new counseling request in MindTrack',
+    text: `${urgent ? 'You have an urgent counseling request.' : 'You have a new counseling request.'}\n\nSign in to MindTrack to review the request and determine the appropriate priority and schedule:\n${site}/counseling-requests\n\nFor privacy, this email intentionally does not include the student's name, concern, or counseling details. Date and time are also omitted.`,
+  });
+}
+
+function assessmentCooldownActive(lock) {
+  if (!lock || lock.earlyReassessmentAllowed === true || lock.status === 'Eligible') return false;
+  const status = String(lock.status || '').trim();
+  if (!['Cooldown','Concluded','Completed'].includes(status)) return true;
+  const explicit = Date.parse(lock.nextEligibleAt || '');
+  const concluded = Date.parse(lock.concludedAt || lock.updatedAt || '');
+  const next = Number.isFinite(explicit) ? explicit : Number.isFinite(concluded) ? concluded + 14 * 24 * 60 * 60 * 1000 : NaN;
+  return !Number.isFinite(next) || Date.now() < next;
+}
+
 app.get('/api/health', async (_req,res,next) => {
   try { await pool.query('SELECT 1'); res.json({ ok: true, database: 'mysql' }); }
   catch (error) { next(error); }
@@ -766,6 +788,7 @@ app.post('/api/docs/commit',requireSession,async(req,res,next)=>{
   try {
     const { operations, reads=[] }=req.body||{};
     if(!Array.isArray(operations)||operations.length<1||operations.length>60||!Array.isArray(reads)||reads.length>80) throw httpError(400,'docs/invalid-batch','Invalid document batch.');
+    const counselingEmailAlerts = [];
     await transaction(async conn=>{
       const actor=await getAccountById(conn,req.user.id,true);
       if (!approved(actor)) throw httpError(401,'auth/session-expired','Sign in to continue.');
@@ -809,6 +832,25 @@ app.post('/api/docs/commit',requireSession,async(req,res,next)=>{
         const after=afterMap.get(key);
         const action=after===null?'delete':before===null?'create':'update';
         requireAccess(await authDocAccess(conn,req.user,op.collection,op.id,action,before,after,lookup));
+        if (op.collection==='assessments' && action==='create' && req.user.role==='student') {
+          const lockKey=`assessmentLocks/${req.user.id}`;
+          const previousLock=beforeMap.get(lockKey)?.data || null;
+          const currentLock=afterMap.get(lockKey);
+          const lockWrite=operations.some(other=>other.collection==='assessmentLocks' && other.id===req.user.id);
+          requireAccess(lockWrite && currentLock?.status==='Active' && currentLock?.latestAssessmentId===op.id,'Assessment submissions must update the assessment availability lock atomically.');
+          requireAccess(!assessmentCooldownActive(previousLock),'A new psychological assessment is not available until the 14-day cooldown ends.');
+        }
+        if (op.collection==='consultations' && (action==='create' || action==='update')) {
+          const previousCounselorId=String(before?.assignedCounselorId || '');
+          const currentCounselorId=String(after?.assignedCounselorId || '');
+          const shouldNotify=action==='create' || (currentCounselorId && currentCounselorId !== previousCounselorId);
+          if (shouldNotify) {
+            const counselorAccount=await getAccountById(conn,currentCounselorId);
+            if(counselorAccount?.role==='counselor' && counselorAccount.email) {
+              counselingEmailAlerts.push({ email:counselorAccount.email, urgencyLevel:after.urgencyLevel || 'Standard' });
+            }
+          }
+        }
         if (op.collection === 'consultations' && action === 'create' && req.user.role === 'student') {
           const walkIns = await reconcileStudentWalkInsV19(conn, req.user.id);
           if (walkIns.some(walkInIsActiveV19))
@@ -874,6 +916,13 @@ app.post('/api/docs/commit',requireSession,async(req,res,next)=>{
       await persistIncomingCounselorNotifications(conn,req.user,beforeMap,afterMap,sorted);
       await persistTransferNotifications(conn,req.user,beforeMap,afterMap,sorted.filter(key => operations.some(op => `${op.collection}/${op.id}` === key)),{row,saveDoc});
     });
+    for (const alert of counselingEmailAlerts) {
+      try {
+        await sendCounselingRequestEmail(alert.email, alert.urgencyLevel);
+      } catch (mailError) {
+        console.error('Counseling notification email failed:',JSON.stringify(safeEmailFailure(mailError)));
+      }
+    }
     res.json({ ok:true });
   } catch(error) {
     if(error.code==='ER_DUP_ENTRY') return next(httpError(409,'transaction/conflict','Record already exists or a counselor is already active in that office.'));
