@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "modified": [
+    {
+      "path": "server/security.js",
+      "beforeSha256": "18832a3919a7d757a670d0e1c0a234fe4a50333cf01c7ababb460b9d0224a141",
+      "afterSha256": "0446ae3a110c7d4b6cec7248e7b9f4bd0ba2830f4a03746702783203b92f6325",
+      "changes": [
+        {
+          "from": 8,
+          "to": 9,
+          "lines": [
+            "  'feedback','transferRequests','studentVacantSlots','individualInventory',"
+          ]
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "lines": [
+            "    case 'individualInventory': {",
+            "      // The inventory is privileged clinical information, never visible to Super Admin,",
+            "      // general staff or students. Linked entries follow current counselor assignment.",
+            "      if (!isCounselor) return false;",
+            "      if (action === 'read') {",
+            "        if (before?.studentId) return await assignedToMe(before.studentId);",
+            "        return before?.createdById === user.id;",
+            "      }",
+            "      if (action === 'create') {",
+            "        const allowedKeys = new Set(['studentId','createdById','createdAt','updatedAt',",
+            "          'studentName','address','program','age','sex','civilStatus','contactNumber',",
+            "          'emergencyName','emergencyAddress','emergencyContact','emergencyOccupation',",
+            "          'emergencyRelationship','caseHistory','sessionSummary','counselorObservation','recommendations']);",
+            "        if (Object.keys(after || {}).some(key => !allowedKeys.has(key))) return false;",
+            "        if (Object.entries(after || {}).some(([key,value]) =>",
+            "          typeof value !== 'string' || value.length > (['caseHistory','sessionSummary','counselorObservation','recommendations'].includes(key) ? 5000 : 300))) return false;",
+            "        if (after?.createdById !== user.id || !after?.studentName?.trim()) return false;",
+            "        return !after.studentId || await assignedToMe(after.studentId);",
+            "      }",
+            "      if (action === 'delete' || !before || !after) return false;",
+            "      if (before.studentId ? !(await assignedToMe(before.studentId)) : before.createdById !== user.id) return false;",
+            "      const editable = [",
+            "        'studentName','address','program','age','sex','civilStatus','contactNumber',",
+            "        'emergencyName','emergencyAddress','emergencyContact','emergencyOccupation',",
+            "        'emergencyRelationship','caseHistory','sessionSummary','counselorObservation',",
+            "        'recommendations','updatedAt'",
+            "      ];",
+            "      return same(before.createdById,after.createdById) && same(before.studentId,after.studentId) &&",
+            "        keysOnly(before,after,editable) && String(after.studentName || '').trim().length >= 2;",
+            "    }"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/App.jsx",
+      "beforeSha256": "5e7d629d19a2ad9398cd6174b5ba31e40eac320ae7f67d02cf6e21e827714f8c",
+      "afterSha256": "308fa5734be230bd52feae9b51f694b4832708f33a21cd1eef76eb92239de62b",
+      "changes": [
+        {
+          "from": 63,
+          "to": 63,
+          "lines": [
+            "import IndividualInventory from \"./pages/counselor/IndividualInventory\";"
+          ]
+        },
+        {
+          "from": 5898,
+          "to": 5904,
+          "lines": []
+        },
+        {
+          "from": 5910,
+          "to": 5910,
+          "lines": [
+            "",
+            "          <div className=\"referral-recommendations-under-remarks\">",
+            "            <label>",
+            "              Recommendations",
+            "              <textarea rows=\"4\" value={notes.recommendations} disabled={saving}",
+            "                onChange={event => updateNote(\"recommendations\", event.target.value)}",
+            "                placeholder=\"Record recommended actions.\" />",
+            "            </label>",
+            "          </div>",
+            "      <div className=\"referral-private-notes-heading\">",
+            "        <div>",
+            "          <h4>Private counseling notes</h4>",
+            "          <small>Visible only to the currently assigned Guidance Counselor.</small>",
+            "        </div>",
+            "      </div>"
+          ]
+        },
+        {
+          "from": 5928,
+          "to": 5934,
+          "lines": []
+        },
+        {
+          "from": 5979,
+          "to": 5980,
+          "lines": []
+        },
+        {
+          "from": 6109,
+          "to": 6109,
+          "lines": [
+            "  const [managementQuery, setManagementQuery] = useState(\"\");",
+            "  const [managementStatus, setManagementStatus] = useState(\"All\");",
+            "  const [managementDepartment, setManagementDepartment] = useState(\"All\");",
+            "  const filterManagedReferrals = list => list.filter(referral => {",
+            "    const queryText = managementQuery.trim().toLowerCase();",
+            "    return (!queryText || [referral.personName,referral.referrerName,referral.ownerName,referral.program]",
+            "      .some(value => String(value || \"\").toLowerCase().includes(queryText))) &&",
+            "      (managementStatus === \"All\" || normalizedReferralStatus(referral.status) === managementStatus) &&",
+            "      (managementDepartment === \"All\" || referral.department === managementDepartment);",
+            "  });",
+            "  const [referralSavedModal,setReferralSavedModal] = useState(\"\");"
+          ]
+        },
+        {
+          "from": 6138,
+          "to": 6138,
+          "lines": [
+            "",
+            "  const managementFilters = <div className=\"mindtrack-referral-management-filters\" aria-label=\"Referral filters\">",
+            "    <label>Search referrals<input type=\"search\" placeholder=\"Name, program or referrer\" value={managementQuery} onChange={e=>setManagementQuery(e.target.value)}/></label>",
+            "    <label>Status<select value={managementStatus} onChange={e=>setManagementStatus(e.target.value)}><option>All</option>{referralStatusOptions.map(s=><option key={s}>{s}</option>)}</select></label>",
+            "    <label>College / Office<select value={managementDepartment} onChange={e=>setManagementDepartment(e.target.value)}><option>All</option>{[...new Set(rows.map(r=>r.department).filter(Boolean))].sort().map(d=><option key={d}>{d}</option>)}</select></label>",
+            "  </div>;"
+          ]
+        },
+        {
+          "from": 6169,
+          "to": 6170,
+          "lines": []
+        },
+        {
+          "from": 6382,
+          "to": 6382,
+          "lines": [
+            "      setReferralSavedModal(\"Referral submitted successfully. The assigned counselor has been notified.\");"
+          ]
+        },
+        {
+          "from": 6541,
+          "to": 6541,
+          "lines": [
+            "      setReferralSavedModal(\"Referral changes saved successfully.\");"
+          ]
+        },
+        {
+          "from": 6639,
+          "to": 6640,
+          "lines": [
+            "      filterManagedReferrals([...rows]).sort("
+          ]
+        },
+        {
+          "from": 6684,
+          "to": 6684,
+          "lines": [
+            "          {managementFilters}"
+          ]
+        },
+        {
+          "from": 7062,
+          "to": 7063,
+          "lines": [
+            "    filterManagedReferrals([...rows]).sort("
+          ]
+        },
+        {
+          "from": 7105,
+          "to": 7105,
+          "lines": [
+            "      {referralSavedModal && <div className=\"mindtrack-save-modal-backdrop\" role=\"presentation\">",
+            "        <section className=\"mindtrack-save-modal panel\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"referral-saved-heading\" aria-describedby=\"referral-saved-description\">",
+            "          <h2 id=\"referral-saved-heading\">Saved successfully</h2>",
+            "          <p id=\"referral-saved-description\">{referralSavedModal}</p>",
+            "          <button type=\"button\" className=\"primary-button\" autoFocus onClick={()=>setReferralSavedModal(\"\")}>OK</button>",
+            "        </section>",
+            "      </div>}",
+            ""
+          ]
+        },
+        {
+          "from": 7109,
+          "to": 7109,
+          "lines": [
+            "          {managementFilters}"
+          ]
+        },
+        {
+          "from": 7649,
+          "to": 7649,
+          "lines": [
+            "      {referralSavedModal && <div className=\"mindtrack-save-modal-backdrop\" role=\"presentation\">",
+            "        <section className=\"mindtrack-save-modal panel\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"referral-saved-heading\" aria-describedby=\"referral-saved-description\">",
+            "          <h2 id=\"referral-saved-heading\">Saved successfully</h2>",
+            "          <p id=\"referral-saved-description\">{referralSavedModal}</p>",
+            "          <button type=\"button\" className=\"primary-button\" autoFocus onClick={()=>setReferralSavedModal(\"\")}>OK</button>",
+            "        </section>",
+            "      </div>}"
+          ]
+        },
+        {
+          "from": 8001,
+          "to": 8007,
+          "lines": []
+        },
+        {
+          "from": 21480,
+          "to": 21480,
+          "lines": [
+            "                  path=\"/individual-inventory\"",
+            "                  element={<RoleProtected allowedRoles={[\"counselor\"]}><IndividualInventory /></RoleProtected>}",
+            "                />",
+            "",
+            "                <Route"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/components/Layout.jsx",
+      "beforeSha256": "c8bb805f46c76564cfdaf4cb2a4c74ca8af5fe44ef03a98c7b0c9a37fbc2a898",
+      "afterSha256": "fff86bcafa63688bba5f135a59998976f7db02fe869ed3c6d1da3ebfd569eb64",
+      "changes": [
+        {
+          "from": 75,
+          "to": 75,
+          "lines": [
+            "    [\"/individual-inventory\", \"Individual Inventory\", FileText],"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/hooks/useRows.js",
+      "beforeSha256": "159ec1d941d547420681c231010c1c56c2951bfa7dedadfb614afd95c8e6d381",
+      "afterSha256": "1895b00d4d327523077e29af57b5a699c4ff2e31cf0b8dfdf9e765e3d6c07c48",
+      "changes": [
+        {
+          "from": 161,
+          "to": 161,
+          "lines": [
+            "        } else if (name === \"individualInventory\") {",
+            "          q = query(collection(db, \"individualInventory\"));"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/services/referralService.js",
+      "beforeSha256": "df0070cae6d81cf49166faacdba283116861c3eda5c4b8401ead3b0d0e1b9d4e",
+      "afterSha256": "877ea69a89193a1e87f7f226666c236f3737a7102a88be502904992f9ec9446c",
+      "changes": [
+        {
+          "from": 48,
+          "to": 49,
+          "lines": []
+        }
+      ]
+    },
+    {
+      "path": "src/styles.css",
+      "beforeSha256": "2aa3f8cef0a6a57450f8df6a23b81e98bcf72aab1de9dd40be5091a946170931",
+      "afterSha256": "5ce6f0720873c30dedbcaaef81760c708c9e5e2b35d0913634be450270c91bd6",
+      "changes": [
+        {
+          "from": 9833,
+          "to": 9833,
+          "lines": [
+            "/* MindTrack reviewer fixes — referral filters, save confirmation, readable dark reports. */",
+            ".mindtrack-referral-management-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px;}",
+            ".mindtrack-referral-management-filters label {display:flex;flex-direction:column;gap:6px;font-weight:650;color:var(--mt-heading-contrast);}",
+            ".mindtrack-referral-management-filters :is(input,select) {width:100%;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid var(--mt-border);color:var(--theme-ink);background:var(--theme-surface);}",
+            ".mindtrack-save-modal-backdrop {position:fixed;inset:0;z-index:10080;display:grid;place-items:center;padding:18px;background:rgba(3,12,32,.7);}",
+            ".mindtrack-save-modal {width:min(440px,100%);padding:25px;background:var(--theme-surface) !important;color:var(--theme-ink) !important;text-align:center;}",
+            ".mindtrack-save-modal h2 {color:var(--mt-heading-contrast);}",
+            ".mindtrack-save-modal p {margin:13px 0 22px;color:var(--mt-muted);}",
+            ":root[data-theme=\"dark\"] .analytics-bar-value,",
+            ":root[data-theme=\"dark\"] .analytics-bar-label,",
+            ":root[data-theme=\"dark\"] .analytics-chart-row b,",
+            ":root[data-theme=\"dark\"] .analytics-chart-category-label,",
+            ":root[data-theme=\"dark\"] .analytics-breakdown-heading h2,",
+            ":root[data-theme=\"dark\"] .analytics-group-chart-head h3,",
+            ":root[data-theme=\"dark\"] .analytics-print-settings-head h2,",
+            ":root[data-theme=\"dark\"] .analytics-chart-panel :is(h2,h3,h4,strong),",
+            ":root[data-theme=\"dark\"] .analytics-breakdown-panel :is(h2,h3,h4,strong),",
+            ":root[data-theme=\"dark\"] .analytics-group-chart :is(h2,h3,h4,strong) {color:#f4f8ff !important;}",
+            ":root[data-theme=\"dark\"] .analytics-chart-panel :is(p,small,span),",
+            ":root[data-theme=\"dark\"] .analytics-breakdown-panel :is(p,small,span),",
+            ":root[data-theme=\"dark\"] .analytics-print-settings :is(p,label,legend,summary),",
+            ":root[data-theme=\"dark\"] .analytics-series-name,",
+            ":root[data-theme=\"dark\"] .analytics-section-note {color:#d3e1f3 !important;}",
+            ":root[data-theme=\"dark\"] .analytics-bar-track {background:#233550;border-color:#456082;}",
+            ":root[data-theme=\"dark\"] .analytics-chart-category {border-color:#3b4d65;}",
+            ":root[data-theme=\"dark\"] :is(.referral-workspace-tabs,.referral-private-notes,.referral-review-modal) :is(label,small,h2,h3,h4),",
+            ":root[data-theme=\"dark\"] .referral-list-table :is(td,th),",
+            ":root[data-theme=\"dark\"] .referral-slip-form :is(label,small,h2,h3,p),",
+            ":root[data-theme=\"dark\"] .inventory-heading h1 {color:#e7f0ff !important;}",
+            ":root[data-theme=\"dark\"] :is(.referral-slip-form,.referral-review-modal) :is(input,textarea,select) {background:#18283f;color:#f1f5f9;border-color:#4b6486;}",
+            "@media(max-width:700px){",
+            "  .mindtrack-referral-management-filters{grid-template-columns:1fr;}",
+            "  .analytics-chart-row{grid-template-columns:64px minmax(75px,1fr) 42px !important;}",
+            "  .analytics-bar-row{grid-template-columns:minmax(92px,120px) minmax(60px,1fr) 36px;}",
+            "  .table-wrap,.referral-list-table-wrap{max-width:100%;overflow-x:auto;}",
+            "  .content{padding:12px !important;max-width:100%;min-width:0;}",
+            "  .workspace{min-width:0;}",
+            "}",
+            ".referral-recommendations-under-remarks {display:block;margin:12px 0 20px;}",
+            ".referral-recommendations-under-remarks label {display:block;color:var(--mt-heading-contrast);font-weight:700;}",
+            ".referral-recommendations-under-remarks textarea {display:block;width:100%;min-height:90px;margin-top:8px;border:1px solid var(--mt-border);border-radius:9px;background:var(--theme-surface);color:var(--theme-ink);padding:10px;}",
+            ""
+          ]
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "path": "src/pages/counselor/IndividualInventory.jsx",
+      "asset": "assets/patches/individualInventoryReviewNew/src/pages/counselor/IndividualInventory.jsx",
+      "sha256": "30e7adf61bc36bc807bd974c87adcba35a163a7f5443923ed45c54945b28495f"
+    },
+    {
+      "path": "src/pages/counselor/IndividualInventory.css",
+      "asset": "assets/patches/individualInventoryReviewNew/src/pages/counselor/IndividualInventory.css",
+      "sha256": "19137d78e318b2c15ebea99f9928b936c956ba7967756884da9cf5d591126cf1"
+    },
+    {
+      "path": "src/services/individualInventoryService.js",
+      "asset": "assets/patches/individualInventoryReviewNew/src/services/individualInventoryService.js",
+      "sha256": "7b8ac82d78c8fbacfaf1d19c88d36a217dd9bf36e637ac2ead6ac5c775d04666"
+    },
+    {
+      "path": "tests/individualInventoryReviewPatch.test.mjs",
+      "asset": "assets/patches/individualInventoryReviewNew/tests/individualInventoryReviewPatch.test.mjs",
+      "sha256": "a46c4435f1ad79e859e57e3cbebb2123f6662de4359c6caf97ef9f410254c0d2"
+    }
+  ]
+}

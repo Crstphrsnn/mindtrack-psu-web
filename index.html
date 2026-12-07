@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#064581" />
+    <meta name="description" content="MindTrack mental health monitoring and guidance support system for PSU Lingayen." />
+    <meta name="application-name" content="MindTrack" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="MindTrack" />
+    <link rel="icon" type="image/png" href="/icons/mindtrack-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Apply saved theme before React paints: prevents low-contrast flashes. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('mindtrack-theme');
+        if (theme === 'dark' || theme === 'light') {
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        }
+      } catch (_) { /* Private browsing/storage restrictions are okay. */ }
+    </script>
+    <title>MindTrack</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

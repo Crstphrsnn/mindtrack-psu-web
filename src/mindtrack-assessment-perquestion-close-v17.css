@@ -1,0 +1,96 @@
+/* MindTrack v17 — only the counselor Psychological Assessment Case review modal.
+   The per-question answer boxes were pale with near-white text in dark mode.
+   Intentionally leave light mode and every other page untouched. */
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-review-card .assessment-answer-instrument {
+  background: #172d49 !important;
+  border: 1px solid #7091b8 !important;
+  color: #eef6ff !important;
+}
+/* Instrument headers and answered counts: pale surface => DARK text. */
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-instrument-heading {
+  background: #e8f2ff !important;
+  border-color: #9abce0 !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-instrument-heading :is(h4, span),
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-instrument-heading :is(h4, span) * {
+  color: #143758 !important;
+  -webkit-text-fill-color: #143758 !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+/* Row questions remain light-on-dark. */
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-item {
+  background: #172d49 !important;
+  border-color: #6b8aad !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-question p {
+  color: #f0f8ff !important;
+  -webkit-text-fill-color: #f0f8ff !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-question > span {
+  background: #deedff !important;
+  border: 1px solid #a2c3e9 !important;
+  color: #123552 !important;
+  -webkit-text-fill-color: #123552 !important;
+  opacity: 1 !important;
+}
+/* User's answer: PALE box => DARK legible text (not pale gradient text). */
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-response {
+  background: #eaf3ff !important;
+  border: 1px solid #8bb3dc !important;
+  color: #123654 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-response :is(small, strong),
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-response :is(small, strong) * {
+  display: block;
+  color: #123654 !important;
+  -webkit-text-fill-color: #123654 !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-response strong {
+  font-weight: 750 !important;
+  overflow-wrap: anywhere;
+}
+/* Also fix light functional-difficulty block without making others too bright. */
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-difficulty {
+  background: #eaf3ff !important;
+  border-color: #8bb3dc !important;
+}
+html[data-theme="dark"] .assessment-history-review-modal .assessment-answer-difficulty :is(span, strong) {
+  color: #123654 !important;
+  -webkit-text-fill-color: #123654 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+/* Improve close-button hit area across themes; prevent buried/blocked hit targets. */
+.assessment-history-review-modal .review-request-modal-header {
+  position: relative;
+  z-index: 2;
+}
+.assessment-history-review-modal .review-request-modal-header-actions {
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+}
+.assessment-history-review-modal .review-request-close-button {
+  position: relative;
+  z-index: 5;
+  min-width: 50px;
+  min-height: 50px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.assessment-history-review-modal .review-request-close-button:focus-visible {
+  outline: 3px solid #ffd15a !important;
+  outline-offset: 2px;
+}

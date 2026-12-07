@@ -1,0 +1,99 @@
+/* MindTrack v15 — fixes dark-mode readability for assessment history values
+   inside the Psychological Assessment Case modal.
+   Additive only. Light mode remains unchanged.
+*/
+
+:root[data-theme="dark"] {
+  --mt-v15-surface: #1a3554;
+  --mt-v15-surface-alt: #244362;
+  --mt-v15-border: #7fa2c8;
+  --mt-v15-text: #eef7ff;
+  --mt-v15-muted: #d9ebff;
+  --mt-v15-chip-bg: #edf5ff;
+  --mt-v15-chip-border: #a2c3e4;
+  --mt-v15-chip-ink: #17395c;
+}
+
+/* Scope specifically to the assessment review modal so other screens stay unchanged. */
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal {
+  color: var(--mt-v15-text) !important;
+}
+
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-user-history-card,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-selected-detail-card,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-answer-review-card,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-detail-item,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item {
+  background: var(--mt-v15-surface) !important;
+  border-color: var(--mt-v15-border) !important;
+}
+
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item {
+  background: var(--mt-v15-surface-alt) !important;
+}
+
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item:hover,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item.active {
+  background: #2b4c70 !important;
+  border-color: #9bc2ea !important;
+}
+
+/* Stronger specificity than the previous generic dark-mode rules.
+   This restores the hidden score/input values inside the white chips. */
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item .assessment-history-score-list > span,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item .assessment-history-score-list > span *,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-user-history-card .assessment-history-score-list > span,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-user-history-card .assessment-history-score-list > span * {
+  background: var(--mt-v15-chip-bg) !important;
+  border: 1px solid var(--mt-v15-chip-border) !important;
+  color: var(--mt-v15-chip-ink) !important;
+  -webkit-text-fill-color: var(--mt-v15-chip-ink) !important;
+  text-shadow: none !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+
+/* History dates, short descriptions, and action labels */
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item-top strong,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item.active .assessment-history-item-top strong,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-open-label,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item .assessment-history-open-label,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-selected-detail-card strong,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-detail-item strong,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-details-text {
+  color: var(--mt-v15-text) !important;
+  -webkit-text-fill-color: var(--mt-v15-text) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item-top small,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-item small,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-detail-item span,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-detail-item small,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .review-request-detail-item p,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-history-heading p,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .assessment-selected-detail-heading p {
+  color: var(--mt-v15-muted) !important;
+  -webkit-text-fill-color: var(--mt-v15-muted) !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* Pale priority pills should keep dark readable text. */
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .priority,
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal .priority * {
+  text-shadow: none !important;
+}
+
+:root[data-theme="dark"] .review-request-modal.assessment-history-review-modal :is(
+  .priority.mild,
+  .priority.minimal-none,
+  .priority.minimal,
+  .priority.none,
+  .priority.no-assessment
+) {
+  color: #17395c !important;
+  -webkit-text-fill-color: #17395c !important;
+}

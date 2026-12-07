@@ -1,0 +1,232 @@
+/*
+ MindTrack v16 · Counselor Transfers contrast only.
+ Purpose: undo dark-navy text on dark-navy cards caused by inherited/light theme rules.
+ Loaded after CounselorTransfers.css; keeps the light-mode interface unchanged.
+*/
+
+/* 1 · Main surface + headings. Scope: only the counselor Transfers page. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers {
+  --mt-transfer-ink: #edf6ff;
+  --mt-transfer-muted: #cbdff3;
+  --mt-transfer-blue: #a2dcff;
+  --mt-transfer-border: #5b779a;
+  color: #edf6ff !important;
+  -webkit-text-fill-color: #edf6ff;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfers-heading h1,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-section-head h2 {
+  background-image: none !important;
+  color: #a5e1ff !important;
+  -webkit-text-fill-color: #a5e1ff !important;
+  text-shadow: none !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfers-heading p,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-section-head p {
+  background-image: none !important;
+  color: #d4e8fa !important;
+  -webkit-text-fill-color: #d4e8fa !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-eyebrow {
+  color: #95d6ff !important;
+  -webkit-text-fill-color: #95d6ff !important;
+  letter-spacing: .105em;
+}
+
+/* 2 · The two dark panels — readable light text, not dark-on-dark. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-card,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-request-item {
+  background: #192d49 !important;
+  border-color: #5c7b9d !important;
+  color: #f0f7ff !important;
+  -webkit-text-fill-color: #f0f7ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-section-head :is(span, small),
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-empty > strong,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-request-top h3,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-request-info strong {
+  background-image: none !important;
+  color: #f0f7ff !important;
+  -webkit-text-fill-color: #f0f7ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-request-top h3 {
+  text-shadow: none !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers :is(
+  .mt-transfer-request-info p,
+  .mt-transfer-empty p,
+  .mt-transfer-loading,
+  .mt-transfer-field small,
+  .mt-transfer-field-help small
+) {
+  background-image: none !important;
+  color: #d0e5fa !important;
+  -webkit-text-fill-color: #d0e5fa !important;
+  opacity: 1 !important;
+}
+
+/* 3 · Form labels and editable controls. Keep placeholder and options legible. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field label,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field label :not([aria-hidden="true"]) {
+  background-image: none !important;
+  color: #ebf6ff !important;
+  -webkit-text-fill-color: #ebf6ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field label span[aria-hidden="true"] {
+  color: #ffb9b9 !important;
+  -webkit-text-fill-color: #ffb9b9 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field :is(select, textarea) {
+  background: #10233b !important;
+  border: 1px solid #86a7cb !important;
+  color: #f5faff !important;
+  -webkit-text-fill-color: #f5faff !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field textarea::placeholder {
+  color: #d4e4f5 !important;
+  -webkit-text-fill-color: #d4e4f5 !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .mt-transfers .mt-transfer-field select option {
+  background-color: #10233b;
+  color: #f5faff;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-selection {
+  background: #253f5e !important;
+  border-color: #708fb5 !important;
+  color: #f3f8ff !important;
+  -webkit-text-fill-color: #f3f8ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-selection :is(strong, span) {
+  color: #f3f8ff !important;
+  -webkit-text-fill-color: #f3f8ff !important;
+}
+
+/* 4 · Pastel summary tiles and pale note: keep DARK ink on LIGHT surfaces. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(1) {
+  background: #cfe2ff !important;
+  border-color: #91bbff !important;
+  --mt-transfer-stat-ink: #183c79;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(2) {
+  background: #ffedac !important;
+  border-color: #f5ca4e !important;
+  --mt-transfer-stat-ink: #5b4008;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(3) {
+  background: #cdf7df !important;
+  border-color: #86e6ad !important;
+  --mt-transfer-stat-ink: #145c40;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat :is(strong, span, svg),
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat .mt-transfer-stat-icon {
+  color: var(--mt-transfer-stat-ink) !important;
+  -webkit-text-fill-color: var(--mt-transfer-stat-ink) !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-approval-note {
+  background: #dbeafe !important;
+  color: #143859 !important;
+  -webkit-text-fill-color: #143859 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-approval-note :is(span, svg) {
+  color: #143859 !important;
+  -webkit-text-fill-color: #143859 !important;
+}
+
+/* 5 · Hide/Show, Incoming/Outgoing/History tabs and badges. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-collapse,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab {
+  border: 1px solid #7799be !important;
+  background: #243f5e !important;
+  color: #ecf7ff !important;
+  -webkit-text-fill-color: #ecf7ff !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab:hover,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-collapse:hover {
+  background: #32577d !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab[aria-selected="true"],
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab.is-active {
+  background: #325faf !important;
+  border-color: #a7d8ff !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab > span {
+  background: #e3f0ff !important;
+  color: #173658 !important;
+  -webkit-text-fill-color: #173658 !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab :is(svg),
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-collapse svg {
+  color: currentColor !important;
+}
+
+/* 6 · Historical records / empty-state panels. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-empty-icon {
+  background: #315071 !important;
+  color: #dff2ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tabs {
+  border-bottom-color: #6888aa !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-status {
+  background: #dfeafa !important;
+  color: #18395f !important;
+  -webkit-text-fill-color: #18395f !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-status-pending {
+  background: #ffecad !important;
+  color: #60420c !important;
+  -webkit-text-fill-color: #60420c !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-status-approved {
+  background: #cef5df !important;
+  color: #125539 !important;
+  -webkit-text-fill-color: #125539 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-decline {
+  background: #fff1f2 !important;
+  color: #8e263e !important;
+  -webkit-text-fill-color: #8e263e !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-awaiting {
+  color: #ffd890 !important;
+  -webkit-text-fill-color: #ffd890 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-alert-success,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-alert-error {
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-alert-success {
+  background: #d5f6e2 !important;
+  color: #115b38 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-alert-error {
+  background: #ffe3e7 !important;
+  color: #88263a !important;
+}
+
+/* 7 · Buttons remain distinguishable from their surrounding panels. */
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-submit,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-accept {
+  background: #3364c7 !important;
+  color: white !important;
+  -webkit-text-fill-color: white !important;
+  border-color: #5889e7 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-submit:disabled,
+:root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-accept:disabled {
+  background: #385477 !important;
+  color: #e5efff !important;
+  -webkit-text-fill-color: #e5efff !important;
+  opacity: .85 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mt-transfers :is(button, select, textarea):focus-visible {
+  outline: 3px solid #facc53 !important;
+  outline-offset: 2px;
+}

@@ -1,0 +1,821 @@
+/* =============================================================
+   MINDTRACK — COMPLETE LIGHT / DARK + BLUE GRADIENT THEME
+   REPLACE the entire src/theme.css with this file.
+   Keep the existing ThemeToggle.jsx and its placement in main.jsx.
+   src/main.jsx must import ./theme.css AFTER ./styles.css.
+   ============================================================= */
+
+/* 1) Theme colors */
+:root {
+  color-scheme: light;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f2f7ff;
+  --theme-ink: #172033;
+  --theme-subtle: #475569;
+  --theme-outline: #dbe3ee;
+  --mt-heading-contrast: #172033;
+  --mt-body-contrast: #26364c;
+  --mt-muted-contrast: #475569;
+  /* Darker blue is readable on a light surface. */
+  --mt-title-gradient: linear-gradient(110deg, #074b86 0%, #0c609d 52%, #2178b2 100%);
+  --mt-title-fallback: #07558f;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mt-navy: #09142c;
+  --mt-blue: #102347;
+  --mt-blue-strong: #315fc9;
+  --mt-page: #0b1220;
+  --mt-border: #334155;
+  --mt-text: #e5edf9;
+  --mt-muted: #a3b4cc;
+  --theme-surface: #172235;
+  --theme-surface-soft: #22314a;
+  --theme-ink: #e5edf9;
+  --theme-subtle: #b8c9de;
+  --theme-outline: #3d4e68;
+  --mt-heading-contrast: #f8fafc;
+  --mt-body-contrast: #e5edf9;
+  --mt-muted-contrast: #cbd5e1;
+  /* Light-blue is readable on a navy surface. */
+  --mt-title-gradient: linear-gradient(110deg, #80d3ff 0%, #d2f2ff 55%, #8fd5ff 100%);
+  --mt-title-fallback: #bde9ff;
+}
+
+/* 2) KEEP THE ORIGINAL FLOATING LIGHT / DARK BUTTON */
+.mindtrack-theme-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10060;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 10px 15px;
+  border: 1px solid #b7cce8;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #173f8f;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .16);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.mindtrack-theme-toggle:hover { transform: translateY(-1px); }
+.mindtrack-theme-toggle:focus-visible {
+  outline: 3px solid #f4c542;
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .mindtrack-theme-toggle {
+  background: #253651;
+  color: #f8fafc;
+  border-color: #526987;
+}
+.pwa-status { bottom: 79px; }
+
+/* 3) Dark backgrounds and shared panels */
+:root[data-theme="dark"] :is(body, .app-shell, .workspace, .content) {
+  background: var(--mt-page);
+  color: var(--mt-text);
+}
+:root[data-theme="dark"] .sidebar { background: var(--mt-navy); }
+:root[data-theme="dark"] .topbar { background: var(--mt-blue); }
+:root[data-theme="dark"] .sidebar .nav-link.active {
+  background: #243e73;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .sidebar .nav-link:hover:not(.active) {
+  background: #1a3158;
+  color: #ffffff;
+}
+:root[data-theme="dark"] :is(
+  .panel, .card, .dashboard-card, .stat-card, .auth-card,
+  .record-card, .action-card, .schedule-card, .detail-panel,
+  .home-shell, .home-services, .home-service-item,
+  .mt-reg-form-panel, .profile-schedule-card, .profile-history-card,
+  .counseling-request-list-card
+) {
+  background: var(--theme-surface);
+  border-color: var(--theme-outline);
+  color: var(--theme-ink);
+}
+:root[data-theme="dark"] :is(
+  .page-title p, .stat-card span, .record-card p, .schedule-card p,
+  .auth-card > p, .auth-switch, .analytics-section-note,
+  .analytics-breakdown-heading p
+) { color: var(--theme-subtle); }
+
+/* 4) Forms, tables and status controls: solid readable text */
+:root[data-theme="dark"] :is(input, select, textarea) {
+  background: #111e31;
+  color: #f8fafc;
+  border-color: var(--theme-outline);
+  -webkit-text-fill-color: currentColor;
+}
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: #a6b5cc; }
+:root[data-theme="dark"] option { background: #172235; color: #f8fafc; }
+:root[data-theme="dark"] :is(th, td) { border-color: var(--theme-outline); }
+:root[data-theme="dark"] th { background: #263e62; color: #f8fafc; }
+:root[data-theme="dark"] :is(.secondary-button, .status, .stat-card > div) {
+  background: #263c5c;
+  color: #cce0ff;
+  border-color: #435777;
+}
+:root[data-theme="dark"] :is(.text-button, .register-link) { color: #9dc5ff; }
+:root[data-theme="dark"] .analytics-bar-track {
+  background: #29364b;
+  border-color: var(--theme-outline);
+}
+
+/* 5) Light / dark readable text on every role navigation page */
+:root[data-theme] .app-shell .content :is(label, legend) {
+  color: var(--mt-heading-contrast);
+}
+:root[data-theme] .app-shell .content :is(p, small, li, dt, dd) {
+  color: var(--mt-body-contrast);
+}
+/* Put gradients on headings and card TITLES only. Do not clip whole buttons,
+   icons, input values or cards; that made some text disappear previously. */
+:root[data-theme] .app-shell .content :is(h1, h2, h3, h4, h5, h6),
+:root[data-theme] .app-shell .content .action-card-copy strong,
+:root[data-theme] .app-shell .content .analytics-breakdown-heading strong {
+  color: var(--mt-title-fallback) !important;
+  background-image: var(--mt-title-gradient) !important;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* Critical fix: dashboard action-card titles were dark navy in dark mode. */
+:root[data-theme] .app-shell .content .action-card .action-card-copy strong {
+  color: var(--mt-title-fallback) !important;
+  background-image: var(--mt-title-gradient) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+:root[data-theme="dark"] .app-shell .content .action-card:hover,
+:root[data-theme="dark"] .app-shell .content .action-card:focus-visible {
+  background: #223653;
+  border-color: #78c9ff;
+}
+/* Navy sidebar/topbar: use pale blue even while the content uses dark blue. */
+:root[data-theme] .sidebar .brand :is(strong, small),
+:root[data-theme] .sidebar .nav-link > span:not(.sidebar-notification-badge),
+:root[data-theme] .topbar strong {
+  color: #bde9ff;
+}
+
+/* 6) PUBLIC HOME / LANDING PAGE */
+:root[data-theme="dark"] :is(.home-page, .auth-page, .mindtrack-registration, .mindtrack-privacy) {
+  background: #0b1220;
+  color: var(--theme-ink);
+}
+:root[data-theme="dark"] :is(.home-header, .home-main, .home-services) {
+  background: var(--theme-surface);
+  border-color: var(--theme-outline);
+}
+:root[data-theme="dark"] .home-campus-fade {
+  background: linear-gradient(to bottom, #172235 0%, rgba(23,34,53,.75) 18%, transparent 100%);
+}
+:root[data-theme] .home-page :is(
+  .home-brand-name, .home-copy h1, .home-services h2,
+  .home-eyebrow, .home-service-copy strong
+) {
+  color: var(--mt-title-fallback) !important;
+  background-image: var(--mt-title-gradient) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+/* EXACT selectors from Home.jsx: service titles use strong inside .home-service-copy. */
+:root[data-theme="dark"] .home-page :is(
+  .home-description, .home-support-line, .home-services-intro,
+  .home-service-copy small, .home-system-name
+) {
+  color: #d0dff3 !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root:not([data-theme="dark"]) .home-page :is(
+  .home-description, .home-support-line, .home-services-intro,
+  .home-service-copy small, .home-system-name
+) {
+  color: #345577 !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .home-service-item {
+  background: #172235;
+  border-color: #425877;
+}
+:root[data-theme="dark"] .home-service-item:hover {
+  background: #223653;
+  border-color: #78c9ff;
+}
+:root[data-theme="dark"] .home-service-chevron { color: #b9dfff; }
+:root[data-theme="dark"] .login-campus-background .auth-card {
+  background: rgba(23,34,53,.96);
+  border-color: #52647d;
+}
+:root[data-theme="dark"] .auth-switch { border-color: var(--theme-outline); }
+:root[data-theme="dark"] .demo-accounts { background: var(--theme-surface-soft); }
+
+/* 7) LOGIN and REGISTRATION */
+:root[data-theme] :is(.auth-card, .mindtrack-registration) :is(h1, h2, h3, label, legend) {
+  color: var(--mt-heading-contrast);
+}
+:root[data-theme] :is(.auth-card, .mindtrack-registration) :is(p, small) {
+  color: var(--mt-body-contrast);
+}
+:root[data-theme="dark"] .mindtrack-registration :is(
+  .mt-reg-form-panel, .registration-section-note, .profile-note,
+  .registration-privacy-check, .mt-reg-form-meta span
+) {
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  border-color: var(--theme-outline);
+}
+:root[data-theme="dark"] .mindtrack-registration :is(
+  .mt-reg-form-header h1, .mt-reg-section-head h2,
+  .registration-grid label, .registration-subheading
+) { color: #e5edf9; }
+:root[data-theme="dark"] .mindtrack-registration :is(
+  .mt-reg-form-header p, .mt-reg-section-head p,
+  .mt-reg-field-help, .registration-privacy-consent > p
+) { color: var(--theme-subtle); }
+:root[data-theme="dark"] .mindtrack-registration .registration-grid :is(input, select) {
+  background: #111e31;
+  color: #f8fafc;
+  border-color: var(--theme-outline);
+}
+:root[data-theme="dark"] .mindtrack-registration :is(.mt-reg-section, .mt-reg-form-header) {
+  border-color: var(--theme-outline);
+}
+
+/* 8) REFERRALS: headings, form labels, tabs, update cards */
+:root[data-theme] :is(
+  .referral-slip-form > h2, .referral-updates-panel > h2,
+  .referral-update-card > strong, .referral-update-count strong
+) {
+  color: var(--mt-title-fallback) !important;
+  background-image: var(--mt-title-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme] :is(.referral-slip-form label, .referral-update-controls label) {
+  color: var(--mt-heading-contrast) !important;
+}
+:root[data-theme] :is(
+  .referral-slip-intro, .referral-updates-intro, .referral-slip-date,
+  .referral-slip-signature-note, .referral-update-date,
+  .referral-update-count span, .referral-update-card > small, .referral-slip-status
+) { color: var(--mt-muted-contrast) !important; }
+:root[data-theme="dark"] :is(
+  .referral-update-count, .referral-slip-details,
+  .referral-update-card, .referral-workspace-tabs
+) {
+  background: var(--theme-surface-soft);
+  border-color: var(--theme-outline);
+}
+:root[data-theme="dark"] :is(
+  .referral-slip-form label > input, .referral-slip-form label > select,
+  .referral-slip-form label > textarea,
+  .referral-update-controls label > select
+) {
+  background: #111e31;
+  color: #f8fafc;
+  border-color: #526987;
+  -webkit-text-fill-color: currentColor;
+}
+:root[data-theme="dark"] .referral-slip-form label > :is(input, select, textarea):disabled {
+  background: #29364b;
+  color: #cbd5e1;
+  opacity: 1;
+}
+:root[data-theme="dark"] .referral-workspace-tabs button {
+  color: #dce9f9;
+}
+:root[data-theme="dark"] .referral-workspace-tabs button.active {
+  background: #31518c;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .referral-workspace-tabs button span {
+  background: #344762;
+  color: #ffffff;
+}
+
+/* 9) PWA prompt */
+:root[data-theme="dark"] .pwa-status {
+  background: #1b2a40;
+  color: #f8fafc;
+  border-color: #526987;
+}
+:root[data-theme="dark"] .pwa-status span { color: #c0d0e5; }
+
+/* 10) Responsive */
+@media (max-width: 640px) {
+  .mindtrack-theme-toggle {
+    right: 12px;
+    bottom: 12px;
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+  .pwa-status { bottom: 67px; }
+}
+
+/* 11) Print documents in plain black text on white paper. */
+@media print {
+  .mindtrack-theme-toggle { display: none !important; }
+  :root[data-theme="dark"] :is(body, .workspace, .content, .panel, .stat-card, .home-shell) {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  :root[data-theme] :is(
+    .home-page, .app-shell .content, .referral-slip-form
+  ) :is(h1, h2, h3, h4, h5, h6, p, label, small, strong, li) {
+    background-image: none !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }
+}
+
+/* CONSOLIDATED 2026: contrast and responsive PWA audit across roles */
+:root[data-theme="dark"] .app-shell .content :is(.stat-card, .analytics-breakdown-row, .analytics-chart-row, .analytics-legend,
+  .analytics-scope-card, .inventory-report-count, .inventory-card, .inventory-modal, .panel) :is(strong, b, small, span, p, td, dt, dd) {
+  color: var(--mt-heading-contrast);
+  -webkit-text-fill-color: currentColor;
+}
+:root[data-theme="dark"] .app-shell .content :is(.stat-card, .analytics-bar-value, .analytics-chart-value,
+  .analytics-total, .inventory-report-count strong) { color:#f8fafc !important; -webkit-text-fill-color:#f8fafc !important; }
+:root[data-theme="dark"] .app-shell .content :is(.stat-card, .inventory-report-count, .inventory-card, .inventory-modal) {
+  background:var(--theme-surface); border-color:var(--theme-outline);
+}
+:root[data-theme="dark"] :is(.inventory-tabs button.active, .primary-button, button.active) { color:#fff; -webkit-text-fill-color:#fff; }
+:root[data-theme="dark"] :is(.error-box,.success-box,.notice) { color:#f8fafc; -webkit-text-fill-color:currentColor; }
+:root[data-theme] :is(button, input, textarea, select, a):focus-visible { outline:3px solid #f7c948; outline-offset:2px; }
+@media (max-width: 760px) {
+  .app-shell { min-width:0 !important; width:100%; }
+  .workspace, .content, .panel, .app-shell .content { min-width:0 !important; max-width:100%; }
+  .app-shell .content { overflow-wrap:anywhere; }
+  .app-shell .content :is(table, .table-responsive, .analytics-chart, .scroll-table) { max-width:100%; }
+  .app-shell .content :is(.stat-grid, .analytics-summary-grid) { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+  .app-shell .content :is(input, select, textarea) { max-width:100%; font-size:16px; }
+}
+
+
+/* FOLLOW-UP: shared dark-mode legibility across ALL MindTrack role workspaces.
+   Do not recolor status chips, gradient headings, or red/green alerts blindly. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .panel, .inventory-card, .inventory-detail-grid > div, .inventory-report-count,
+  .schedule-card, .record-card, .profile-history-card, .counseling-request-list-card
+) { background-color: var(--theme-surface); color: #e5edf9; border-color: #526987; }
+:root[data-theme="dark"] .app-shell .content :is(
+  .panel, .inventory-card, .inventory-detail-grid > div, .schedule-card,
+  .record-card, .profile-history-card, .counseling-request-list-card
+) :is(label, legend, th, dt, dd, p, small) { color: #e5edf9; }
+:root[data-theme="dark"] .app-shell .content :is(
+  input, select, textarea, button, [role="tab"], [role="button"]
+) { border-color: #607a9e; }
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea) {
+  background-color: #111e31; color: #f8fafc; -webkit-text-fill-color: #f8fafc;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, textarea)::placeholder {
+  color: #bfcee0; opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea):disabled {
+  background-color: #29374a; color: #c9d5e5; -webkit-text-fill-color: #c9d5e5; opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(.inventory-tabs button, .inventory-card .secondary-button) {
+  color: #e5edf9; background: #263c5c;
+}
+:root[data-theme="dark"] .app-shell .content .inventory-tabs button.active {
+  color: #fff; background: #315fc9; -webkit-text-fill-color: #fff;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .stat-card, .analytics-bar-value, .analytics-total, .inventory-report-count
+) :is(strong, b) { color: #f8fafc; -webkit-text-fill-color: #f8fafc; }
+:root[data-theme="dark"] .sidebar :is(.nav-link, .nav-link span),
+:root[data-theme="dark"] .topbar :is(button, span, strong) { color: #e4efff; }
+:root[data-theme="dark"] .app-shell .content .inventory-hint { color: #d4e2f6; }
+:root[data-theme="dark"] .app-shell .content :is(.success-box, .error-box, .status, .badge) {
+  /* Preserve their semantic color scheme rather than inheriting body text. */
+  -webkit-text-fill-color: currentColor;
+}
+
+
+/* WALK-IN / GLOBAL DARK-MODE ACCESSIBILITY — 2026-11-25
+   Light text on actual dark MindTrack surfaces. Keep alert/status colors,
+   gradients, light-only dialogs, and printed documents semantically distinct. */
+:root[data-theme="dark"] {
+  --mt-text: #edf4ff;
+  --mt-muted: #ccdaee;
+  --theme-ink: #f1f6ff;
+  --theme-subtle: #d0def0;
+  --mt-heading-contrast: #f8fbff;
+  --mt-body-contrast: #edf4ff;
+  --mt-muted-contrast: #cddcf0;
+  color-scheme: dark;
+}
+/* The entire protected workspace, across Student, Teaching, Non-teaching,
+   Counselor and Super Admin roles, inherits pale readable text. */
+:root[data-theme="dark"] :is(.app-shell, .workspace, .app-shell .content, .app-shell .content .panel,
+  .app-shell .content .card, .app-shell .content .dashboard-card,
+  .app-shell .content .inventory-card, .app-shell .content .analytics-tab-panel,
+  .app-shell .content .analytics-breakdown-panel,
+  .app-shell .content .analytics-chart-panel) {
+  color: #edf4ff;
+}
+/* Only ordinary copy (not colored chips, action buttons or gradient headings).
+   These selectors cover text in nested forms, counts and report components. */
+:root[data-theme="dark"] .app-shell .content :is(p, small, label, legend, dt, dd, li,
+  figcaption, summary, caption, .helper-text, .field-help, .section-note,
+  .analytics-section-note, .analytics-bar-label, .analytics-chart-category-label) {
+  color: #dfebfb;
+}
+:root[data-theme="dark"] .app-shell .content :is(.panel, .card, .inventory-card,
+  .analytics-tab-panel, .analytics-scope-card, .dashboard-card, .stat-card,
+  .analytics-chart-panel, .analytics-breakdown-panel,
+  .inventory-detail-grid > div) :is(span, strong, b, em):not(:where(.badge, .status, .status *, .badge *, button, button *,
+    a, a *, .analytics-legend-dot, .analytics-color-swatch,
+    .action-card-copy strong, .error-box *, .success-box *,
+    .severity, .severity *, .priority, .priority *)) {
+  color: #edf4ff !important;
+  -webkit-text-fill-color: currentColor;
+}
+/* Keep light-on-dark text even when older styles hard-coded navy values. */
+:root[data-theme="dark"] .app-shell .content :is(.inventory-heading p,
+  .inventory-card p, .inventory-card small, .inventory-modal p,
+  .inventory-detail-grid p, .analytics-bar-value, .analytics-chart-value,
+  .analytics-total, .inventory-report-count strong, .inventory-report-count span) {
+  color: #f1f6ff !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(input:not([type="checkbox"]):not([type="radio"]),
+  select, textarea) {
+  background-color: #111d31;
+  color: #f8fbff !important;
+  -webkit-text-fill-color: #f8fbff !important;
+  border-color: #617da4;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, textarea)::placeholder {
+  color: #c9d8eb !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea):disabled {
+  background-color: #293b52;
+  color: #d7e2f0 !important;
+  -webkit-text-fill-color: #d7e2f0 !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(th, td) {
+  color: #edf4ff;
+  border-color: #546a88;
+}
+:root[data-theme="dark"] :is(.sidebar, .topbar) :is(span, small, strong, label,
+  .nav-link, .nav-link span) { color: #edf4ff; }
+/* Registration and public screens are outside .app-shell. Match the dark surface
+   without altering the light-only consent dialog or white printable slips. */
+:root[data-theme="dark"] :is(.auth-page, .mindtrack-registration, .mindtrack-privacy,
+  .home-page) :is(p, small, label, legend, li, summary):not(:where(button *, a *)) {
+  color: #dfebfb;
+}
+/* Preserve white text for filled dark buttons, and semantic chip colors. */
+:root[data-theme="dark"] :is(.app-shell .primary-button, .app-shell button.active,
+  .app-shell .inventory-tabs button.active) { color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important; }
+/* Print remains black-on-white even if dark mode is selected. */
+@media print {
+  :root[data-theme="dark"] .app-shell .content :is(p, small, label, legend, dt,
+    dd, li, span, strong, b, em, th, td) {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }
+}
+/* ===========================================================================
+   ACCESSIBILITY PATCH: role-wide dark surfaces, form text and report contrast.
+   Important: pair LIGHT text with DARK surfaces. The previous blanket text
+   rule made labels on inline white history/dialog backgrounds invisible.
+   Apply after earlier theme rules; keep status semantics and print styling.
+   =========================================================================== */
+:root[data-theme="dark"] {
+  --mt-page: #0a1426;
+  --mt-text: #eff6ff;
+  --mt-muted: #d4e2f4;
+  --mt-border: #587190;
+  --theme-surface: #17273e;
+  --theme-surface-soft: #233750;
+  --theme-ink: #f1f6ff;
+  --theme-subtle: #d2e1f5;
+  --theme-outline: #56718f;
+  --mt-heading-contrast: #f8fbff;
+  --mt-body-contrast: #e7f1ff;
+  --mt-muted-contrast: #cedef2;
+}
+:root[data-theme="dark"] :is(html, body, #root, .app-shell, .workspace, .content) {
+  color: var(--mt-text);
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .panel, .card, .dashboard-card, .stat-card, .record-card,
+  .review-request-modal, .review-request-modal-header,
+  .review-request-modal-card, .review-request-modal-body,
+  .referral-review-modal, .inventory-modal, .inventory-card,
+  .inventory-detail-grid > div, .profile-schedule-card, .profile-history-card,
+  .counseling-request-list-card, .assessment-user-history-card,
+  .assessment-history-item, .notification-panel, .notification-card,
+  .analytics-tab-panel, .analytics-scope-card, .analytics-breakdown-panel,
+  .analytics-chart-panel, .analytics-chart-row, .analytics-breakdown-row,
+  .inventory-report-count, .mindtrack-history-screen,
+  .mindtrack-history-screen-header, .mindtrack-history-screen-body,
+  .mindtrack-today-list button, .mindtrack-calendar-board,
+  .mindtrack-calendar-controls button, .mindtrack-save-modal
+) {
+  background-color: var(--theme-surface) !important;
+  border-color: var(--theme-outline) !important;
+  color: var(--mt-text) !important;
+}
+/* History screen uses inline backgrounds: explicit !important overrides are
+   necessary. This is safer than globally painting white cards with light text. */
+:root[data-theme="dark"] .app-shell .content :is(.mindtrack-history-screen,
+  .mindtrack-history-screen-header, .mindtrack-history-screen-body,
+  .review-request-modal, .review-request-modal-card, .inventory-modal) :is(
+    h1, h2, h3, h4, h5, p, small, strong, span, label, li, dt, dd
+  ):not(:where(.status, .status *, .badge, .badge *, .priority, .priority *)) {
+  color: var(--mt-text) !important;
+  -webkit-text-fill-color: currentColor !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .panel, .card, .dashboard-card, .stat-card, .record-card, .inventory-card,
+  .analytics-tab-panel, .analytics-scope-card, .analytics-breakdown-panel,
+  .analytics-chart-panel, .profile-history-card, .assessment-history-review-modal,
+  .referral-review-modal
+) :is(p, small, label, legend, dt, dd, li, summary, th, td, figcaption,
+  .helper-text, .section-note, .field-help, .analytics-section-note,
+  .analytics-total, .analytics-bar-label, .analytics-bar-value,
+  .analytics-chart-value, .analytics-chart-category-label
+):not(:where(.status, .status *, .badge, .badge *, .priority, .priority *,
+  .success-box *, .error-box *, button *, .severity *)) {
+  color: var(--mt-text) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(.panel, .card, .stat-card,
+  .inventory-card, .analytics-tab-panel, .analytics-chart-panel,
+  .analytics-breakdown-panel) :is(strong, b, em, span):not(:where(
+  button *, a *, .status, .status *, .badge, .badge *, .priority,
+  .priority *, .severity, .severity *, .error-box *, .success-box *,
+  .analytics-legend-dot, .analytics-color-swatch, .action-card-copy strong
+)) {
+  color: var(--mt-text) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+/* Colored gradient titles from older styles can be unreadable against dark
+   cards. Use solid pale heading text for all protected user roles. */
+:root[data-theme="dark"] .app-shell .content :is(h1, h2, h3, h4, h5, h6) {
+  color: #f4f9ff !important;
+  -webkit-text-fill-color: #f4f9ff !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea
+) {
+  background: #11233a !important;
+  color: #f8fbff !important;
+  border-color: #728aa9 !important;
+  -webkit-text-fill-color: #f8fbff !important;
+  caret-color: #f8fbff;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, textarea)::placeholder {
+  color: #d5e3f6 !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea):disabled {
+  color: #d6e2f2 !important;
+  -webkit-text-fill-color: #d6e2f2 !important;
+  background: #2a3c53 !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] :is(option, optgroup) {
+  background-color: #17273e;
+  color: #f7fbff;
+}
+:root[data-theme="dark"] .app-shell .content :is(.secondary-button,
+  .inventory-tabs button:not(.active), .mindtrack-calendar-controls button) {
+  background-color: #294360 !important;
+  border-color: #7892b4 !important;
+  color: #f8fbff !important;
+  -webkit-text-fill-color: #f8fbff !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(.primary-button,
+  .inventory-tabs button.active, button.active) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day:not(.selected) {
+  background: #1d304b !important;
+  border-color: #607998 !important;
+  color: #f1f6ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day.unavailable:not(.selected),
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day:disabled:not(.selected) {
+  background: #29394d !important;
+  color: #c7d6e8 !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-weekday {
+  color: #d2e1f4 !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day:not(.selected) small {
+  background: #324a6b;
+  color: #e8f2ff;
+}
+:root[data-theme="dark"] .app-shell .content :is(.analytics-legend span,
+  .analytics-breakdown-heading span, .analytics-chart-heading p,
+  .inventory-report-count strong, .inventory-report-count span) {
+  color: #edf5ff !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+/* Status, success, warning, critical alerts and their print slips keep their
+   semantic colors. Do not repaint them with pale text on a pale fill. */
+:root[data-theme="dark"] .app-shell .content :is(.status, .badge, .severity,
+  .priority, .error-box, .success-box, .notice) {
+  -webkit-text-fill-color: currentColor;
+}
+@media print {
+  :root[data-theme="dark"] .app-shell .content :is(.panel, .card, .review-request-modal,
+    .review-request-modal-card, .inventory-modal, .mindtrack-history-screen,
+    .mindtrack-history-screen-header, .mindtrack-history-screen-body) {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  :root[data-theme="dark"] .app-shell .content :is(p, small, label, strong,
+    span, li, th, td, dt, dd, h1, h2, h3, h4) {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }
+}
+
+/* Portal-safe rules: counseling history can be rendered under document.body,
+   outside .app-shell. Scoped parent-only rules never matched those dialogs. */
+:root[data-theme="dark"] :is(.mindtrack-history-screen,
+  .mindtrack-history-screen-header, .mindtrack-history-screen-body,
+  .mindtrack-history-screen-request, .user-profile-modal,
+  .user-profile-modal-header, .user-profile-modal-body,
+  .user-profile-modal-card, .readonly-profile-item, .profile-schedule-card,
+  .profile-history-card, .review-request-modal,
+  .review-request-modal-card, .review-request-modal-header,
+  .mindtrack-history-notes-panel, .mindtrack-history-note-field) {
+  background-color: #17273e !important;
+  color: #edf4ff !important;
+  border-color: #587190 !important;
+}
+:root[data-theme="dark"] :is(.mindtrack-history-screen,
+  .user-profile-modal, .review-request-modal) :is(h1, h2, h3, h4, p, small,
+  label, legend, dt, dd, li, strong, span):not(:where(
+    .badge, .badge *, .status, .status *, .priority, .priority *,
+    .severity, .severity *, .error-box *, .success-box *, button *
+  )) {
+  color: #e7f1ff !important;
+  -webkit-text-fill-color: #e7f1ff !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] :is(.mindtrack-history-screen,
+  .user-profile-modal, .review-request-modal) :is(h1, h2, h3, h4) {
+  color: #f8fbff !important;
+  -webkit-text-fill-color: #f8fbff !important;
+}
+:root[data-theme="dark"] :is(.mindtrack-history-screen,
+  .user-profile-modal, .review-request-modal) :is(input, select, textarea) {
+  background: #11233a !important;
+  border-color: #728aa9 !important;
+  color: #f8fbff !important;
+  -webkit-text-fill-color: #f8fbff !important;
+}
+:root[data-theme="dark"] :is(.mindtrack-history-screen,
+  .user-profile-modal, .review-request-modal) .secondary-button {
+  background: #294360 !important;
+  color: #f8fbff !important;
+  border-color: #7892b4 !important;
+}
+@media print {
+  :root[data-theme="dark"] :is(.mindtrack-history-screen,
+    .mindtrack-history-screen-header, .mindtrack-history-screen-body,
+    .user-profile-modal, .user-profile-modal-card, .review-request-modal) {
+    background: white !important;
+    color: #111827 !important;
+  }
+}
+
+
+/* PATCH v6 — Dark mode: correct the *surface and text together*.
+   Earlier global pale text left the Counseling Requests rows white, making
+   student names/status almost invisible. Keep small text solid (not clipped). */
+:root[data-theme="dark"] {
+  --mt-v6-row: #18314d;
+  --mt-v6-row-border: #5a82ac;
+  --mt-v6-main-text: #eaf5ff;
+  --mt-v6-muted-text: #c5e2ff;
+  --mt-v6-title-gradient: linear-gradient(100deg, #95e5ff 0%, #70c7ff 47%, #bedcff 100%);
+}
+
+:root[data-theme="dark"] .app-shell .content :is(
+  .counseling-request-user-card,
+  .counseling-request-user-request-card,
+  .counseling-request-user-view,
+  .counseling-request-list-card,
+  .assessment-history-item,
+  .review-request-detail-item,
+  .mindtrack-history-screen-request,
+  .inventory-detail-grid > div
+) {
+  background: var(--mt-v6-row) !important;
+  border-color: var(--mt-v6-row-border) !important;
+  color: var(--mt-v6-main-text) !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .counseling-request-user-card,
+  .counseling-request-user-request-card,
+  .counseling-request-user-view,
+  .assessment-history-item,
+  .review-request-detail-item
+) :is(strong, b, small, span, p, label, dt, dd, li):not(:where(
+  .badge, .badge *, .status, .status *, .severity, .severity *,
+  .priority, .priority *, button, button *
+)) {
+  color: var(--mt-v6-main-text) !important;
+  -webkit-text-fill-color: var(--mt-v6-main-text) !important;
+  background-image: none !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .counseling-request-user-meta,
+  .counseling-request-user-request-card small,
+  .counseling-request-list-heading p,
+  .counselor-filter-heading p,
+  .review-request-modal-subtitle,
+  .assessment-history-item small
+) {
+  color: var(--mt-v6-muted-text) !important;
+  -webkit-text-fill-color: var(--mt-v6-muted-text) !important;
+}
+/* The history dialog is portaled directly under body; it may also have
+   light-mode INLINE background styles which require explicit overrides. */
+:root[data-theme="dark"] :is(
+  .mindtrack-history-screen,
+  .mindtrack-history-screen-header,
+  .mindtrack-history-screen-body,
+  .mindtrack-history-screen-request
+) {
+  background-color: var(--mt-v6-row) !important;
+  border-color: var(--mt-v6-row-border) !important;
+  color: var(--mt-v6-main-text) !important;
+}
+:root[data-theme="dark"] .mindtrack-history-screen-request :is(
+  strong, p, small, span
+):not(:where(button, button *)) {
+  color: var(--mt-v6-main-text) !important;
+  -webkit-text-fill-color: var(--mt-v6-main-text) !important;
+}
+:root[data-theme="dark"] .app-shell .content .counselor-filter-count {
+  background-color: #294360 !important;
+  border: 1px solid #5b80a9 !important;
+}
+:root[data-theme="dark"] :is(
+  .mindtrack-history-screen-count,
+  .mindtrack-history-eyebrow,
+  .counselor-filter-count
+) {
+  color: var(--mt-v6-muted-text) !important;
+  -webkit-text-fill-color: var(--mt-v6-muted-text) !important;
+}
+/* Gradient-blue only for large headings: readability remains strong at
+   phone sizes while ordinary text stays solid pale blue. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .page-title h1, .page-title h2, .counselor-filter-heading h2,
+  .counseling-request-list-heading h2, .review-request-modal-title-row h2,
+  .inventory-page-title, .analytics-panel h2, .panel > h2
+),
+:root[data-theme="dark"] :is(
+  .mindtrack-history-screen-header h2, .mindtrack-history-screen h2
+) {
+  color: #a6dbff !important; /* fallback for no background-clip support */
+  background-image: var(--mt-v6-title-gradient) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+/* Keep desktop/light-mode printing intact. */
+@media print {
+  :root[data-theme="dark"] :is(.counseling-request-user-card,
+    .counseling-request-user-request-card, .mindtrack-history-screen-request) {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  :root[data-theme="dark"] :is(.counseling-request-user-card,
+    .counseling-request-user-request-card, .mindtrack-history-screen-request)
+  :is(strong, span, p, small) {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }
+}

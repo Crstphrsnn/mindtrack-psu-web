@@ -1,0 +1,366 @@
+/* MindTrack Mobile + Contrast v7
+   Loaded AFTER theme.css. Only visual/navigation changes; no authorization,
+   appointment rules, or private counseling record content is modified. */
+:root {
+  --mtv7-readable: #f0f7ff;
+  --mtv7-muted: #c9dbf0;
+  --mtv7-card: #1a2e49;
+  --mtv7-card-edge: #617e9f;
+  --mtv7-focus: #facc15;
+}
+.mobile-menu-button,
+.mobile-sidebar-close,
+.mobile-sidebar-backdrop { display: none; }
+
+/* On phones, make room for the CONTENT instead of squeezing it beside a
+   permanent 82px sidebar with 9px labels. The drawer is the SAME role menu. */
+@media screen and (max-width: 767px) {
+  html, body, #root { width: 100%; max-width: 100%; }
+  .app-shell { width: 100%; min-width: 0; }
+  .app-shell .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(300px, 84vw) !important;
+    height: 100dvh !important;
+    z-index: 10221 !important;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform .2s ease, visibility .2s ease;
+    padding: 14px 12px !important;
+    box-shadow: 0 16px 35px rgba(0, 0, 0, .28);
+  }
+  .app-shell .sidebar.mobile-open { transform: translateX(0); visibility: visible; }
+  .app-shell .sidebar .brand { justify-content: flex-start; padding-right: 52px; }
+  .app-shell .sidebar .brand > div:last-child { display: block; }
+  .app-shell .sidebar .nav-link,
+  .app-shell .sidebar .logout {
+    min-height: 46px !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    padding: 10px 12px !important;
+    gap: 12px !important;
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .app-shell .sidebar .nav-link > span:not(.sidebar-notification-badge) { width: auto; }
+  .app-shell .sidebar .sidebar-notification-badge { left: auto; right: 12px; }
+  .app-shell .workspace {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    scrollbar-gutter: auto;
+  }
+  .mobile-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10220;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(3, 12, 29, .72);
+    cursor: pointer;
+  }
+  .mobile-menu-button,
+  .mobile-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(201, 227, 255, .5);
+    background: rgba(255,255,255,.10);
+    color: white;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .mobile-sidebar-close { position: absolute; top: 20px; right: 12px; }
+  .app-shell .topbar {
+    width: 100%;
+    min-height: 60px;
+    height: auto;
+    padding: 7px 12px;
+    gap: 8px;
+    flex-basis: auto;
+  }
+  .app-shell .topbar > div:first-child { gap: 9px; min-width: 0; }
+  .app-shell .topbar > div:first-child strong {
+    font-size: clamp(13px, 3.6vw, 16px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .topbar > div:last-child { gap: 7px !important; }
+  .app-shell .content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px 14px 96px !important;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: normal;
+  }
+  .app-shell .content :is(h1, h2, h3, h4) { overflow-wrap: anywhere; }
+  .app-shell .content .page-title h1 { font-size: clamp(23px, 6.3vw, 30px); }
+  .app-shell .content :is(.panel, .card, .record-card, .review-request-modal-card) {
+    max-width: 100%; min-width: 0;
+  }
+  .app-shell .content :is(input, select, textarea) {
+    width: 100%; max-width: 100%; min-width: 0;
+    font-size: 16px; /* prevents mobile Safari's focus zoom */
+  }
+  .app-shell .content :is(button, select, input:not([type="checkbox"]):not([type="radio"])) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .app-shell .content :is(.student-counseling-tabs button, .calendar-nav-button,
+      .counseling-calendar-day:not(:disabled), .mindtrack-calendar-day:not(:disabled),
+      .review-request-modal button, .counseling-request-user-card button:not(:disabled)) {
+    pointer-events: auto;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .app-shell .content .student-counseling-tabs {
+    flex-direction: row;
+    width: 100%;
+    gap: 7px;
+    padding: 6px;
+  }
+  .app-shell .content .student-counseling-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 9px 7px;
+    font-size: 14px;
+    white-space: normal;
+  }
+  .app-shell .content :is(.stat-grid, .analytics-summary-grid, .monitoring-score-grid,
+    .monitoring-status-grid, .assessment-result-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px),1fr));
+    gap: 10px;
+  }
+  .app-shell .content :is(.profile-layout, .profile-grid, .registration-grid,
+    .mindtrack-referral-management-filters, .profile-filter-grid,
+    .two-column, .case-layout, .action-grid, .schedule-grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .app-shell .content :is(.choice-row, .assessment-choice-row-wide) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .app-shell .content :is(.choice, .assessment-choice-row-wide .choice) {
+    min-height: 66px;
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+  .app-shell .content .counseling-date-picker { width:100%; padding: 10px; }
+  .app-shell .content .counseling-calendar-grid,
+  .app-shell .content .counseling-calendar-weekdays { gap: 3px; }
+  .app-shell .content .counseling-calendar-day {
+    min-height: 47px;
+    padding: 3px 1px;
+    border-radius: 7px;
+  }
+  .app-shell .content .calendar-day-number { font-size: 14px; }
+  .app-shell .content .calendar-day-marker { font-size: 9px; line-height: 1.05; }
+  .app-shell .content .mindtrack-calendar-shell { width:100%; min-width: 0; overflow-x: auto; }
+  .app-shell .content .mindtrack-calendar-shell .mindtrack-calendar-day {
+    min-height: 48px;
+    padding: 5px 2px;
+  }
+  .app-shell .content :is(.table-wrap, .referral-list-table-wrap,
+    .scroll-table, .table-responsive, .dashboard-table-wrap) {
+    max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .app-shell .content :is(.review-request-modal, .inventory-modal,
+    .user-profile-modal) { width: min(100%, 760px); }
+  .app-shell .content .review-request-modal-backdrop { padding: 8px; }
+  .mindtrack-theme-toggle { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+@media screen and (max-width: 380px) {
+  .app-shell .content { padding-inline: 11px !important; }
+  .app-shell .content :is(.stat-grid, .monitoring-score-grid) { grid-template-columns: 1fr; }
+  .app-shell .content :is(.choice-row, .assessment-choice-row-wide) { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .sidebar { transition: none !important; }
+}
+
+/* Dark theme: NEVER put pale text on a white tile. Specificity is deliberate:
+   old rules have !important text-fill and some components use inline surfaces. */
+:root[data-theme="dark"] :is(.app-shell .content, .review-request-modal,
+  .mindtrack-history-screen, .user-profile-modal) :is(
+    .profile-note, .profile-schedule-card, .profile-history-card,
+    .profile-form-panel, .profile-summary-card,
+    .counseling-date-picker, .counseling-request-list-card,
+    .counseling-request-user-card, .counseling-request-user-request-card,
+    .monitoring-score-card, .monitoring-status-item, .monitoring-history-card,
+    .monitoring-trend-note, .monitoring-pending-item,
+    .assessment-progress-panel, .assessment-result-item,
+    .assessment-history-item, .assessment-progress-step,
+    .review-request-modal-card, .review-request-detail-item,
+    .transfer-request-card, .transfer-history-card, .inventory-card,
+    .mindtrack-schedule-stat, .mindtrack-schedule-empty,
+    .mindtrack-today-list button, .mindtrack-calendar-shell,
+    .mindtrack-calendar-legend, .mindtrack-calendar-header,
+    .mindtrack-history-screen-request, .readonly-profile-item,
+    .counseling-session-history-summary
+  ) {
+  background: var(--mtv7-card) !important;
+  border-color: var(--mtv7-card-edge) !important;
+  color: var(--mtv7-readable) !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+    .counseling-calendar-day, .mindtrack-calendar-day,
+    .mindtrack-calendar-weekday, .mindtrack-calendar-legend,
+    .mindtrack-schedule-stats .mindtrack-schedule-stat,
+    .student-counseling-tabs button.active
+  ) {
+  background: var(--mtv7-card) !important;
+  border-color: var(--mtv7-card-edge) !important;
+  color: var(--mtv7-readable) !important;
+  -webkit-text-fill-color: var(--mtv7-readable) !important;
+}
+:root[data-theme="dark"] .app-shell .content .counseling-calendar-day.selected,
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day.selected {
+  background: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .counseling-calendar-day.holiday, .counseling-calendar-day.past,
+  .mindtrack-calendar-day.unavailable, .mindtrack-calendar-day:disabled
+) {
+  background: #29384e !important;
+  color: #d7e4f3 !important;
+  -webkit-text-fill-color: #d7e4f3 !important;
+}
+:root[data-theme="dark"] .app-shell .content .counseling-calendar-header strong,
+:root[data-theme="dark"] .app-shell .content .counseling-calendar-weekdays span,
+:root[data-theme="dark"] .app-shell .content .counseling-calendar-note,
+:root[data-theme="dark"] .app-shell .content .calendar-day-number,
+:root[data-theme="dark"] .app-shell .content .calendar-day-marker,
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-controls strong {
+  color: var(--mtv7-readable) !important;
+  -webkit-text-fill-color: var(--mtv7-readable) !important;
+}
+/* Preserve semantic holidays; unlike regular dates they need a warning color. */
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-holiday-name {
+  color: #fda4af !important;
+  -webkit-text-fill-color: #fda4af !important;
+}
+:root[data-theme="dark"] .app-shell .content .student-counseling-tabs {
+  background: #101e34 !important;
+  border-color: #6382a4 !important;
+}
+:root[data-theme="dark"] .app-shell .content .student-counseling-tabs button:not(.active) {
+  background: #233a55 !important;
+  color: #dfedfc !important;
+  -webkit-text-fill-color: #dfedfc !important;
+}
+:root[data-theme="dark"] .app-shell .content .student-counseling-tabs button span {
+  background: #375679 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+/* Light containers with their own inline background must stay readable too. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .monitoring-score-card, .monitoring-status-item, .monitoring-trend-note,
+  .monitoring-pending-item, .assessment-history-item, .profile-note,
+  .profile-history-card, .mindtrack-schedule-stat, .transfer-request-card,
+  .review-request-modal-card, .assessment-progress-step
+) :is(strong, b, p, span, small, label, dt, dd, li, em):not(:where(
+  button, button *, .badge, .badge *, .status, .status *,
+  .severity, .severity *, .priority, .priority *
+)) {
+  color: var(--mtv7-readable) !important;
+  -webkit-text-fill-color: var(--mtv7-readable) !important;
+  background-image: none !important;
+}
+/* Existing white info cards and alerts have DARK text, not blanket pale text. */
+:root[data-theme="dark"] .app-shell .content :is(
+  .profile-note, .monitoring-trend-note, .assessment-source-note,
+  .counseling-calendar-legend, .counseling-calendar-note,
+  .mindtrack-schedule-empty
+) { background: #203750 !important; color: #eff6ff !important; }
+:root[data-theme="dark"] .app-shell .content :is(
+  .student-counseling-tabs, .assessment-progress-panel,
+  .assessment-instrument-card, .mindtrack-schedule-tabs
+) :is(button:not(:disabled), select:not(:disabled)) { touch-action: manipulation; }
+:root[data-theme="dark"] .app-shell .content :is(button, a, input, select, textarea):focus-visible,
+.mobile-menu-button:focus-visible, .mobile-sidebar-close:focus-visible {
+  outline: 3px solid var(--mtv7-focus) !important;
+  outline-offset: 3px;
+}
+/* Don't affect paper slips/printouts, public consent modals, or severity colors. */
+@media print {
+  .mobile-menu-button, .mobile-sidebar-close, .mobile-sidebar-backdrop { display:none !important; }
+  :root[data-theme="dark"] .app-shell .content :is(
+    .profile-note, .assessment-history-item, .review-request-modal-card,
+    .mindtrack-calendar-shell, .monitoring-score-card
+  ) { background:#fff !important; border-color:#ddd !important; color:#111827 !important; }
+}
+/* Fix additional white form controls shown on Student Profile, Monitoring and
+   Counselor Schedule screenshots. The CSS below deliberately wins over inline
+   LIGHT backgrounds only in dark mode, without repainting status badges. */
+:root[data-theme="dark"] .app-shell .content :is(
+  input:not([type="radio"]):not([type="checkbox"]), select, textarea
+) {
+  background: #11243c !important;
+  color: #f3f8ff !important;
+  -webkit-text-fill-color: #f3f8ff !important;
+  caret-color: #f3f8ff;
+  border-color: #7795b8 !important;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, textarea)::placeholder {
+  color: #c6d9ee !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(input, select, textarea):disabled {
+  background: #293e59 !important;
+  color: #cbd9ea !important;
+  -webkit-text-fill-color: #cbd9ea !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .assessment-progress-header strong, .assessment-progress-header span,
+  .assessment-progress-percent, .mindtrack-schedule-stat strong,
+  .mindtrack-schedule-stat span, .mindtrack-schedule-tabs button:not(.active),
+  .profile-form-panel h2, .monitoring-score-card strong,
+  .monitoring-score-card span, .monitoring-score-card small,
+  .transfer-request-card p, .transfer-request-card small
+) {
+  color: #edf5ff !important;
+  -webkit-text-fill-color: #edf5ff !important;
+}
+:root[data-theme="dark"] .app-shell .content .mindtrack-schedule-tabs button.active {
+  color: #a5dbff !important;
+  -webkit-text-fill-color: #a5dbff !important;
+}
+:root[data-theme="dark"] .app-shell .content :is(
+  .assessment-progress-track, .phase9-severity-track
+) { background: #324963 !important; }
+:root[data-theme="dark"] .app-shell .content :is(
+  .assessment-progress-step, .assessment-progress-segment,
+  .assessment-progress-indicator, .assessment-progress-chip,
+  .profile-note, .review-request-modal-card,
+  .phase9-comparison-metric
+) { background-color: #203752 !important; border-color: #6789aa !important; }
+:root[data-theme="dark"] .app-shell .content :is(
+  .phase9-comparison-metric, .assessment-progress-step,
+  .assessment-progress-segment, .assessment-progress-indicator,
+  .assessment-progress-chip
+) :is(strong, span, small, p) {
+  color: #edf5ff !important;
+  -webkit-text-fill-color: #edf5ff !important;
+}
+/* Slightly lighter active calendar and navigation text on the navy surfaces. */
+:root[data-theme="dark"] .app-shell .content .counseling-calendar-day:not(:disabled):hover,
+:root[data-theme="dark"] .app-shell .content .mindtrack-calendar-day:not(:disabled):hover {
+  border-color: #c8e7ff !important;
+}

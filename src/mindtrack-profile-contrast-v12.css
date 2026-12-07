@@ -1,0 +1,177 @@
+/* MindTrack v12 – targeted User Profiles dark-mode contrast correction.
+   Light theme remains unchanged. This stylesheet is intentionally loaded AFTER
+   existing theme + earlier additive patches. It does not affect API permissions.
+*/
+
+/* 1. Preserve the dark modal, but ensure base content is legible. */
+html[data-theme="dark"] .user-profile-modal,
+html[data-theme="dark"] .user-profile-modal .user-profile-modal-header,
+html[data-theme="dark"] .user-profile-modal .user-profile-modal-body,
+html[data-theme="dark"] .user-profile-modal .user-profile-modal-card {
+  background-color: #172a43 !important;
+  border-color: #6380a2 !important;
+  color: #ecf5ff !important;
+}
+html[data-theme="dark"] .user-profile-modal .user-profile-section-title :is(h3, p),
+html[data-theme="dark"] .user-profile-modal .user-profile-modal-card > h3 {
+  color: #ecf5ff !important;
+  -webkit-text-fill-color: #ecf5ff !important;
+}
+
+/* 2. The portal/global dark-mode rules made the text pale inside LIGHT chips.
+   Keep their pale surfaces but explicitly switch the ink to deep navy. */
+html[data-theme="dark"] .user-profile-modal .profile-assessment-score-list > span {
+  background: #e9f3ff !important;
+  border-color: #90b8df !important;
+  color: #123352 !important;
+  -webkit-text-fill-color: #123352 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  font-weight: 750 !important;
+}
+html[data-theme="dark"] .user-profile-modal .profile-assessment-priority-row {
+  background: #e4efff !important;
+  color: #14385d !important;
+  border: 1px solid #8bb4db !important;
+}
+html[data-theme="dark"] .user-profile-modal .profile-assessment-priority-row > :is(span, strong) {
+  color: #14385d !important;
+  -webkit-text-fill-color: #14385d !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .user-profile-modal .profile-assessment-remark {
+  background: #e7f2ff !important;
+  border: 1px solid #95b8df !important;
+  color: #15395e !important;
+}
+html[data-theme="dark"] .user-profile-modal .profile-assessment-remark :is(b, strong, span, small) {
+  color: #15395e !important;
+  -webkit-text-fill-color: #15395e !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* 3. The read-only transfer documentation notice is intentionally light. */
+html[data-theme="dark"] .user-profile-modal .transfer-documentation-notice {
+  background: #e7f1ff !important;
+  border-color: #89b7e2 !important;
+  color: #15365b !important;
+}
+html[data-theme="dark"] .user-profile-modal .transfer-documentation-notice :is(
+  .transfer-documentation-notice-title, .transfer-documentation-notice-text, strong, span, p
+) {
+  color: #15365b !important;
+  -webkit-text-fill-color: #15365b !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+
+/* 4. Student identity / transfer badges were pale chips with white letters. */
+html[data-theme="dark"] .user-profile-modal :is(
+  .profile-role-badge, .assigned-counselor-badge,
+  .assigned-counselor-department-badge, .transferred-profile-badge,
+  .account-approval-badge.approved, .account-approval-badge.pending
+) {
+  color: #15365b !important;
+  -webkit-text-fill-color: #15365b !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] .user-profile-modal :is(
+  .profile-role-badge, .assigned-counselor-badge, .assigned-counselor-department-badge
+) {
+  background: #e8f2ff !important;
+  border: 1px solid #a2c2e8 !important;
+}
+html[data-theme="dark"] .user-profile-modal .transferred-profile-badge {
+  background: #f0e3ff !important;
+  border-color: #c9a9e8 !important;
+  color: #492278 !important;
+  -webkit-text-fill-color: #492278 !important;
+}
+html[data-theme="dark"] .user-profile-modal :is(
+  .assigned-counselor-badge, .assigned-counselor-department-badge,
+  .profile-role-badge
+) :is(strong, span, b) {
+  color: #15365b !important;
+  -webkit-text-fill-color: #15365b !important;
+}
+html[data-theme="dark"] .user-profile-modal .account-approval-badge.approved {
+  background: #def6e7 !important;
+  color: #135338 !important;
+  -webkit-text-fill-color: #135338 !important;
+}
+html[data-theme="dark"] .user-profile-modal .account-approval-badge.pending {
+  background: #fff1c7 !important;
+  color: #654608 !important;
+  -webkit-text-fill-color: #654608 !important;
+}
+
+/* 5. Assessment severity in the student profile header is a LIGHT pill. */
+html[data-theme="dark"] .user-profile-modal .user-profile-name-row :is(
+  .priority, .priority.minimal-none, .priority.mild, .priority.moderate,
+  .priority.moderately-severe, .priority.severe,
+  .priority.no-assessment, .priority.none
+) {
+  color: #163757 !important;
+  -webkit-text-fill-color: #163757 !important;
+  opacity: 1 !important;
+}
+/* Keep deep-red severe/critical pills using white ink only if their background is dark. */
+html[data-theme="dark"] .user-profile-modal .user-profile-name-row :is(
+  .priority.critical, .priority.extremely-severe
+) {
+  background: #8f1d31 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* 6. Schedule cards, historical records and empty-state notices remain dark. */
+html[data-theme="dark"] .user-profile-modal :is(
+  .profile-history-card, .profile-schedule-card, .user-profile-empty,
+  .profile-session-note-view
+) {
+  background: #1d334f !important;
+  border-color: #6686ad !important;
+  color: #e8f3ff !important;
+}
+html[data-theme="dark"] .user-profile-modal :is(
+  .profile-history-card, .profile-schedule-card, .user-profile-empty,
+  .profile-session-note-view
+) :is(p, strong, small, label, b, time, em, span):not(:where(
+  .status, .status *, .priority, .priority *,
+  .profile-assessment-score-list > span,
+  .profile-assessment-priority-row > span,
+  .profile-assessment-priority-row > strong,
+  .profile-assessment-remark *, button, button *
+)) {
+  color: #e8f3ff !important;
+  -webkit-text-fill-color: #e8f3ff !important;
+  opacity: 1 !important;
+}
+/* Keep the lightly colored nested score/remark elements readable even after the rule above. */
+html[data-theme="dark"] .user-profile-modal .profile-history-card .profile-assessment-score-list > span,
+html[data-theme="dark"] .user-profile-modal .profile-history-card .profile-assessment-remark :is(span, b, strong) {
+  color: #123352 !important;
+  -webkit-text-fill-color: #123352 !important;
+}
+
+/* 7. Read-only session and schedule pale strips should always have dark ink. */
+html[data-theme="dark"] .user-profile-modal :is(
+  .profile-session-note-field[readonly], .profile-session-note-field textarea[readonly]
+) {
+  color: #163757 !important;
+  -webkit-text-fill-color: #163757 !important;
+}
+
+/* Print remains white-on-dark text as in normal paper output. */
+@media print {
+  html[data-theme="dark"] .user-profile-modal .profile-assessment-score-list > span,
+  html[data-theme="dark"] .user-profile-modal .transfer-documentation-notice {
+    background: white !important;
+    color: #102033 !important;
+    -webkit-text-fill-color: #102033 !important;
+  }
+}

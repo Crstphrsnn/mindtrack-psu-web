@@ -1,0 +1,173 @@
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -14395,7 +14395,9 @@
+   const [followupVacantLoading, setFollowupVacantLoading] = useState(false);
+   useEffect(() => {
+     const session = caseSessions.find(s => s.id === activeFollowupSessionId);
+-    setFollowupStatus(session?.status === "scheduled" ? "Scheduled for counseling" : session?.status || "");
++    // Session records use "Scheduled" (capital S). Normalize case for the dropdown.
++    const savedStatus = String(session?.status || "").trim();
++    setFollowupStatus(savedStatus.toLowerCase() === "scheduled" ? "Scheduled for counseling" : savedStatus);
+     setFollowupDate(""); setFollowupTime(""); setFollowupStatusDirty(false);
+   }, [activeFollowupSessionId, caseSessionsRefresh]);
+   useEffect(() => {
+--- a/src/services/sessionService.js
++++ b/src/services/sessionService.js
+@@ -64,13 +64,89 @@
+   return true;
+ }
+ 
++// Schedule cards read `consultations`, while session details read `counselingSessions`.
++// Convert session-service 24-hour values to the UI's 12-hour appointment format.
++function displayCounselingTime(value) {
++  const text = String(value || "").trim();
++  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(text);
++  if (!match) return text;
++  const hour = Number(match[1]);
++  if (hour > 23) return text;
++  return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
++}
++
+ export async function updateFollowupSession(sessionId, status, date = null, time = null) {
+-  await requireRole(["counselor", "super_admin"]);
+-  await updateDoc(doc(db, "counselingSessions", sessionId), {
+-    status: String(status || ""),
+-    ...(date ? { date } : {}),
+-    ...(time ? { time } : {}),
+-    updatedAt: serverTimestamp(),
++  const counselor = await requireRole(["counselor", "super_admin"]);
++  const nextStatus = String(status || "").trim();
++  if (!sessionId || !nextStatus) throw new Error("Choose a valid counseling session and status.");
++  const sessionRef = doc(db, "counselingSessions", sessionId);
++
++  // A normal session change remains independent; termination closes the entire
++  // request and its booking/lock, so it MUST be committed together.
++  if (nextStatus !== "Terminated") {
++    await updateDoc(sessionRef, {
++      status: nextStatus,
++      ...(date ? { date } : {}),
++      ...(time ? { time } : {}),
++      updatedAt: serverTimestamp(),
++    });
++    dispatchMindTrackEvent("mindtrack:counseling-changed");
++    return true;
++  }
++
++  const initialSession = await getDoc(sessionRef);
++  if (!initialSession.exists()) throw new Error("Counseling session was not found.");
++  const consultationId = initialSession.data().consultationId;
++  if (!consultationId) throw new Error("Session has no linked counseling request.");
++  const consultationRef = doc(db, "consultations", consultationId);
++  const existingSlots = await getDocs(query(
++    collection(db, "counselingScheduleSlots"), where("consultationId", "==", consultationId),
++  ));
++
++  await runTransaction(db, async tx => {
++    const [sessionSnap, caseSnap] = await Promise.all([
++      tx.get(sessionRef), tx.get(consultationRef),
++    ]);
++    if (!sessionSnap.exists() || !caseSnap.exists()) throw new Error("Counseling session or request was not found.");
++    const session = sessionSnap.data();
++    const consultation = caseSnap.data();
++    if (session.consultationId !== consultationId) throw new Error("Linked counseling request changed.");
++    if (counselor.role === "counselor" && consultation.assignedCounselorId !== counselor.id) {
++      throw new Error("Only the assigned counselor can terminate this request.");
++    }
++    if (String(session.status || "").trim().toLowerCase() === "terminated") {
++      throw new Error("This session is already terminated. Do not edit its history.");
++    }
++    if (Number(consultation.lastSessionNumber || 0) > Number(session.sessionNumber || 0)) {
++      throw new Error("Only the latest session can close a counseling request.");
++    }
++    if (!consultation.ownerId) throw new Error("Counseling request has no student owner.");
++    const lockRef = doc(db, "counselingActiveLocks", consultation.ownerId);
++    const lockSnap = await tx.get(lockRef);
++    if (lockSnap.exists() && lockSnap.data().consultationId !== consultationId && lockSnap.data().active === true) {
++      throw new Error("Student has another active counseling request; contact the Super Admin.");
++    }
++
++    // Read slot versions inside the same transaction before deleting them.
++    const slotSnapshots = [];
++    for (const slot of existingSlots.docs) slotSnapshots.push(await tx.get(slot.ref));
++
++    tx.update(sessionRef, { status: "Terminated", updatedAt: serverTimestamp() });
++    tx.update(consultationRef, {
++      status: "Terminated",
++      ...(session.date ? { date: session.date } : {}),
++      ...(session.time ? { time: displayCounselingTime(session.time) } : {}),
++      updatedAt: serverTimestamp(),
++    });
++    if (lockSnap.exists() && lockSnap.data().consultationId === consultationId) {
++      tx.set(lockRef, {
++        ownerId: consultation.ownerId, consultationId, active: false,
++        updatedAt: serverTimestamp(),
++      }, { merge: true });
++    }
++    for (const slot of slotSnapshots) {
++      if (slot.exists() && slot.data().consultationId === consultationId) tx.delete(slot.ref);
++    }
+   });
+   dispatchMindTrackEvent("mindtrack:counseling-changed");
+   return true;
+@@ -92,6 +168,16 @@
+     if (counselor.role === "counselor" && consultation.assignedCounselorId !== counselor.id) {
+       throw new Error("Only the currently assigned counselor can book a follow-up session.");
+     }
++    const currentSessionSnap = await tx.get(currentRef);
++    if (!currentSessionSnap.exists() || currentSessionSnap.data().consultationId !== current.consultationId) {
++      throw new Error("Counseling session changed. Refresh the case before proceeding.");
++    }
++    if (String(currentSessionSnap.data().status || "").toLowerCase() === "terminated") {
++      throw new Error("A terminated session cannot book another follow-up.");
++    }
++    if (Number(consultation.lastSessionNumber || 0) > Number(currentSessionSnap.data().sessionNumber || 0)) {
++      throw new Error("Only the latest session can create a follow-up.");
++    }
+ 
+     const sessionNumber = Math.max(
+       1,
+@@ -100,6 +186,34 @@
+       Number(current.sessionNumber || 0),
+     ) + 1;
+ 
++    // Keep slot reservations in sync with the latest scheduled session.
++    // Old versions sometimes used IDs containing spaces: query by consultationId
++    // so those existing bookings are released without assuming an ID format.
++    const nextTimeLabel = displayCounselingTime(time);
++    const nextSlotRef = doc(db, "counselingScheduleSlots",
++      [counselor.id, date, nextTimeLabel.replace(/\s+/g, "")].join("__"));
++    const nextSlot = await tx.get(nextSlotRef);
++    if (nextSlot.exists() && nextSlot.data().consultationId !== current.consultationId &&
++        ["held", "booked"].includes(String(nextSlot.data().state || "").toLowerCase())) {
++      throw new Error("This counselor's time is already booked.");
++    }
++    const previousSlots = await getDocs(query(collection(db, "counselingScheduleSlots"),
++      where("consultationId", "==", current.consultationId)));
++    for (const slot of previousSlots.docs) {
++      const previous = await tx.get(slot.ref);
++      if (previous.exists() && previous.data().consultationId === current.consultationId &&
++          slot.ref.id !== nextSlotRef.id) tx.delete(slot.ref);
++    }
++    tx.set(nextSlotRef, {
++      counselorId: counselor.id, ownerId: consultation.ownerId,
++      consultationId: current.consultationId, date, time: nextTimeLabel, state: "booked",
++      createdAt: nextSlot.exists() ? nextSlot.data().createdAt || serverTimestamp() : serverTimestamp(),
++      updatedAt: serverTimestamp(),
++    }, { merge: true });
++    // Book the new session and preserve the transition of the previous session.
++    tx.update(currentRef, {
++      status: "Follow-up Counseling", updatedAt: serverTimestamp(),
++    });
+     tx.set(nextSessionRef, {
+       consultationId: current.consultationId || "",
+       ownerId: current.ownerId || consultation.ownerId || "",
+@@ -117,6 +231,9 @@
+     });
+     tx.update(consultationRef, {
+       lastSessionNumber: sessionNumber,
++      status: "Follow-up Counseling",
++      date,
++      time: displayCounselingTime(time),
+       updatedAt: serverTimestamp(),
+     });
+   });

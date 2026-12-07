@@ -1,0 +1,72 @@
+import { isCollegeCounselorStudent, isRegisteredCollegeStudent } from "../utils/collegeCounselorStudentAccess.mjs";
+import { collection, getDoc, getDocs, doc, query, where } from "./mysqlData";
+import { db } from "./mysqlData";
+import { currentUid, queryDocToRow, normalizeFirestoreData, requireCurrentProfile } from "./firebaseData";
+
+export async function listMindTrackAccounts() {
+  const self = await requireCurrentProfile();
+  if (self.role !== "super_admin" && self.role !== "counselor") {
+    return self.disabled === true ? [] : [self];
+  }
+  const q = self.role === "super_admin"
+    ? query(collection(db, "profiles"))
+    : query(collection(db, "profiles"), where("assignedCounselorId", "==", self.id));
+  const snap = await getDocs(q);
+  return snap.docs.map(queryDocToRow).filter(row =>
+    row.disabled !== true && (self.role !== 'counselor' || isRegisteredCollegeStudent(row, self))
+  );
+}
+
+async function rowsFor(collectionName, field, value) {
+  const snap = await getDocs(query(collection(db, collectionName), where(field, "==", value)));
+  return snap.docs.map(queryDocToRow);
+}
+
+export async function getMindTrackProfileBundle(profile) {
+  const id = String(profile?.id || "");
+  if (!id) throw new Error("Invalid user profile ID.");
+  const self = await requireCurrentProfile();
+  if (self.role !== "super_admin" && self.role !== "counselor" && self.id !== id) {
+    throw new Error("You are not authorized to open this profile.");
+  }
+  if (self.role === "counselor" && self.id !== id) {
+    // Re-read canonical server-authorized profile. Never trust the selected row.
+    const live = await getDoc(doc(db, "profiles", id));
+    const student = live.exists() ? { id, ...live.data() } : null;
+    if (!isCollegeCounselorStudent(student, self)) {
+      throw new Error("Counselors may open only assigned student profiles from their own college.");
+    }
+  }
+
+  const [assessments, consultations, sessions, transferRequests, privateSnap, notesSnap] = await Promise.all([
+    rowsFor("assessments", "ownerId", id),
+    rowsFor("consultations", "ownerId", id),
+    getDocs(query(collection(db, "counselingSessions"), where("ownerId", "==", id))).then(s => s.docs.map(queryDocToRow)).catch(() => []),
+    getDocs(query(collection(db, "transferRequests"), where("ownerId", "==", id))).then(s => s.docs.map(queryDocToRow)).catch(() => []),
+    getDoc(doc(db, "privateProfiles", id)).catch(() => null),
+    self.role === "super_admin" ? Promise.resolve(null) :
+      getDocs(query(collection(db, "counselingNotes"), where("ownerId", "==", id))).catch(() => null),
+  ]);
+
+  const sessionNotes = notesSnap?.docs?.map(queryDocToRow) || [];
+  const privateProfile = privateSnap?.exists?.() ? normalizeFirestoreData(privateSnap.data()) : null;
+  const approved = transferRequests.filter(row => ["approved", "accepted", "completed"].includes(String(row.status || "").toLowerCase()));
+  const pending = transferRequests.find(row => ["pending", "pending approval", "requested"].includes(String(row.status || "").toLowerCase()));
+  const previousCounselorIds = [...new Set(approved.map(row => row.requestedById).filter(Boolean))];
+
+  return {
+    assessments,
+    consultations,
+    sessionNotes: self.role === "super_admin" ? [] : [...sessionNotes, ...sessions.filter(row => row.privateNotes)],
+    privateProfile,
+    counselingProfile: {
+      assignedCounselorId: profile.assignedCounselorId || "",
+      assignedCounselorName: profile.assignedCounselorName || "",
+      assignedCounselorDepartment: profile.assignedCounselorDepartment || "",
+      transferActive: approved.length > 0,
+      previousCounselorIds,
+      profileTransferStatus: pending ? "Pending approval" : "",
+      transferRequestId: pending?.id || "",
+    },
+  };
+}

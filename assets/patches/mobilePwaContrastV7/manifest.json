@@ -1,0 +1,42 @@
+{
+  "version": "7.0.0",
+  "source": "2026-11-25 user-uploaded mindtrack-psu-web-fix-mindtrack-staging-issues.zip",
+  "payloadRoot": "assets/patches/mobilePwaContrastV7/files",
+  "existing": [
+    {
+      "path": "src/components/Layout.jsx",
+      "before": "06db9bd04534d8287d079ff324a171f806a71a6b32d8e8c30614497ce5fcdee4",
+      "after": "70a59ee0c3f81be0f01a5c66e1565951c306d9a5e939e38c92d570e07139a7dc"
+    },
+    {
+      "path": "src/main.jsx",
+      "before": "7027b205782010c9b321d46f7c8b16bc9fe60e1c35f6e1f8617e579f6d89381c",
+      "after": "9f7e1b082209c89b49ae77fa3d46254022b6e3604566836b23b1611b1dfb98fa"
+    },
+    {
+      "path": "public/sw.js",
+      "before": "93b59b3d874eccd40d03b9d7fd9c6731fcfd25c672a4c6722be5925ea44ce317",
+      "after": "779e581713fbbac6d87b7dda98d0b77f6e765d14e2e50ad43dfeb152ae8b666d"
+    },
+    {
+      "path": "tests/darkGradientHistoryV6.test.mjs",
+      "before": "46b2dd8f650f619d1e2132197f27dabe17af39332e1f43784c83873499533b9d",
+      "after": "28a04b04cdec77c0ec5b9e37c27f93034cf6d2759600f06002b531f86ec58694"
+    },
+    {
+      "path": "tests/refreshDeepLinkDarkMode.test.mjs",
+      "before": "880dfb4d58e4cbfda3743ea0dd46b69eba8e0b4c3b1ff8980ea5133695cd8d48",
+      "after": "2caf803364e8162814538630e7881600b334f52064d862a5f5f1210ef0217d23"
+    }
+  ],
+  "added": [
+    {
+      "path": "src/mobile-accessibility.css",
+      "after": "48d11d8ae9a880b298d62b2e4bf703b7aa512289a38cdaaa7b2beb87fdc2c1a9"
+    },
+    {
+      "path": "tests/mobilePwaContrastV7.test.mjs",
+      "after": "dc9f242b96b6b262a735db0e8702db1856493a92a2e259e3fefda134d7dafc00"
+    }
+  ]
+}

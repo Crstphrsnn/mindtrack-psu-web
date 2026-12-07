@@ -1,0 +1,446 @@
+[
+  {
+    "file": "src/App.jsx",
+    "old": "              {session.counselorRemarks ? (\n                <p style={{ whiteSpace: \"pre-wrap\", overflowWrap: \"anywhere\", margin: \"8px 0 0\" }}>\n                  <strong>Counselor Remarks / Instructions:</strong> {session.counselorRemarks}\n                </p>\n              ) : null}",
+    "new": "              {(session.counselorRemarks || session.remarks) ? (\n                <p style={{ whiteSpace: \"pre-wrap\", overflowWrap: \"anywhere\", margin: \"8px 0 0\" }}>\n                  <strong>Counselor Remarks / Instructions:</strong> {session.counselorRemarks || session.remarks}\n                </p>\n              ) : (\n                <p style={{ margin: \"8px 0 0\", opacity: 0.75 }}>No counselor remarks posted for this session yet.</p>\n              )}",
+    "description": "Student session history reads existing remarks as well as counselorRemarks"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "            {consultation?.counselorRemarks ? (\n              <p style={{ whiteSpace: \"pre-wrap\", overflowWrap: \"anywhere\", margin: \"8px 0 0\" }}>\n                <strong>Counselor Remarks / Instructions:</strong> {consultation.counselorRemarks}\n              </p>\n            ) : null}",
+    "new": "            {consultation?.counselorRemarks ? (\n              <p style={{ whiteSpace: \"pre-wrap\", overflowWrap: \"anywhere\", margin: \"8px 0 0\" }}>\n                <strong>Counselor Remarks / Instructions:</strong> {consultation.counselorRemarks}\n              </p>\n            ) : (\n              <p style={{ margin: \"8px 0 0\", opacity: 0.75 }}>No counselor remarks posted for this session yet.</p>\n            )}",
+    "description": "Session 1 shows remarks or clear empty message"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "    setFollowupRemarks(caseSessions.find(s => s.id === activeFollowupSessionId)?.counselorRemarks || \"\");",
+    "new": "    const savedFollowup = caseSessions.find(s => s.id === activeFollowupSessionId);\n    setFollowupRemarks(savedFollowup?.counselorRemarks || savedFollowup?.remarks || \"\");",
+    "description": "Counselor drafts read legacy saved remarks"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "        const previousRemarks = String(activeFollowupRecord?.counselorRemarks || \"\").trim();",
+    "new": "        const previousRemarks = String(activeFollowupRecord?.counselorRemarks || activeFollowupRecord?.remarks || \"\").trim();",
+    "description": "Notification detects legacy remark changes"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "    remarks: String(remarks || \"\"),\n    updatedAt: serverTimestamp(),",
+    "new": "    remarks: String(remarks || \"\"),\n    counselorRemarks: String(remarks || \"\"),\n    updatedAt: serverTimestamp(),",
+    "description": "Session remarks persist in both canonical and legacy fields"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (action === 'delete') return isAdmin;\n      return isAdmin || (await assignedToMe(before?.ownerId)) && keysOnly(before,after,['status','counselorRemarks','reviewed','reviewedById','reviewedByName','reviewedByRole','updatedAt']);",
+    "new": "      if (action === 'delete' || isAdmin) return false; // Super Admin: assessments are strictly read-only.\n      return (await assignedToMe(before?.ownerId)) && keysOnly(before,after,['status','counselorRemarks','reviewed','reviewedById','reviewedByName','reviewedByRole','updatedAt']);",
+    "description": "Protect assessment case writes server side"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (action === 'delete') return isAdmin;\n      if (action === 'create') return self(user,id) && student(user) && after.ownerId === id && after.status === 'Active';\n      return isAdmin || (await assignedToMe(id)) && keysOnly(before,after,['status','concludedAt','updatedAt']) ||",
+    "new": "      if (action === 'delete' || isAdmin && action !== 'read') return false;\n      if (action === 'create') return self(user,id) && student(user) && after.ownerId === id && after.status === 'Active';\n      return (await assignedToMe(id)) && keysOnly(before,after,['status','concludedAt','updatedAt']) ||",
+    "description": "Disallow admin assessment lock modification"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (action === 'delete') return isAdmin;\n      if (isAdmin) return true;\n      if (isCounselor && before.assignedCounselorId === user.id",
+    "new": "      if (isAdmin) return action === 'update' && typeof after.lastTransferRequestId === 'string' &&\n        keysOnly(before,after,['assignedCounselorId','assignedCounselorName','assignedCounselorDepartment','transferStatus','lastTransferRequestId','updatedAt']) &&\n        await adminTransferOk(after.lastTransferRequestId,before.ownerId,id,after.assignedCounselorId);\n      if (isCounselor && before.assignedCounselorId === user.id",
+    "description": "Deny Super Admin counseling edits except verified counselor transfers"
+  },
+  {
+    "file": "server/security.js",
+    "old": "    case 'counselingNotes':\n      return isAdmin || action !== 'delete' && await caseOwnedByCounselor(id);",
+    "new": "    case 'counselingNotes':\n      return !isAdmin && action !== 'delete' && await caseOwnedByCounselor(id);",
+    "description": "Deny Super Admin all reads and writes to private counseling notes"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      return isAdmin || action !== 'delete' && isCounselor && c.assignedCounselorId === user.id;",
+    "new": "      return !isAdmin && action !== 'delete' && isCounselor && c.assignedCounselorId === user.id;",
+    "description": "Admin cannot create or edit sessions"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      return isAdmin || action !== 'delete' && await caseOwnedByCounselor(session.consultationId);",
+    "new": "      return !isAdmin && action !== 'delete' && await caseOwnedByCounselor(session.consultationId);",
+    "description": "Deny Super Admin all reads and writes to private follow-up session notes"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (isAdmin) return true;\n      if (action === 'create') {\n        if (isCounselor",
+    "new": "      if (isAdmin) return false;\n      if (action === 'create') {\n        if (isCounselor",
+    "description": "Admin cannot change counseling scheduling slots"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (isAdmin) return true;\n      if (action === 'delete') return false;\n      const c = await consultation(after.consultationId);",
+    "new": "      if (isAdmin) return false;\n      if (action === 'delete') return false;\n      const c = await consultation(after.consultationId);",
+    "description": "Admin cannot change active counseling locks"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (action === 'delete') return isAdmin;\n      return isAdmin || isCounselor && before.assignedCounselorId === user.id && keysOnly(before,after,['status','remarks','counselorRemarks','actionTaken','updatedAt']);",
+    "new": "      if (action === 'delete' || isAdmin) return false; // Referrals are read-only for Super Admin.\n      return isCounselor && before.assignedCounselorId === user.id && keysOnly(before,after,['status','remarks','counselorRemarks','actionTaken','updatedAt']);",
+    "description": "Admin cannot change or delete referrals"
+  },
+  {
+    "file": "server/security.js",
+    "old": "    case 'referralNotes':\n      return isAdmin || action !== 'delete' && isCounselor && (await lookup('referrals',id))?.data?.assignedCounselorId === user.id;",
+    "new": "    case 'referralNotes':\n      return !isAdmin && action !== 'delete' && isCounselor && (await lookup('referrals',id))?.data?.assignedCounselorId === user.id;",
+    "description": "Deny Super Admin read/write to private referral notes"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "      {selected && (\n\n        <div\n\n          className=\"review-request-modal-backdrop\"",
+    "new": "      {selected && isSuperAdmin && (\n        <div className=\"review-request-modal-backdrop\" role=\"presentation\"\n          onMouseDown={event => { if (event.target === event.currentTarget) closeAssessmentReview(); }}>\n          <section className=\"review-request-modal assessment-history-review-modal\" role=\"dialog\" aria-modal=\"true\"\n            aria-label={`Assessment scores and severity for ${selected.ownerName || \"student\"}`}>\n            <header className=\"review-request-modal-header\">\n              <div><p className=\"review-request-modal-eyebrow\">Psychological Assessment — Read-only</p>\n                <h2>{selected.ownerName || \"Student\"}</h2>\n                <p>Super Admin can view assessment scores and severity only. Only the assigned Guidance Counselor can update case status or remarks.</p>\n              </div>\n              <button type=\"button\" className=\"review-request-close-button\" onClick={closeAssessmentReview} aria-label=\"Close\">×</button>\n            </header>\n            <div className=\"review-request-modal-body\" style={{ display: \"grid\", gap: 14 }}>\n              <section className=\"review-request-modal-card\">\n                <h3>Assessment History</h3>\n                <div style={{ display: \"flex\", gap: 8, flexWrap: \"wrap\" }}>\n                  {selectedHistory.map(row => (\n                    <button key={row.id} type=\"button\" className={row.id === selected.id ? \"primary-button\" : \"secondary-button\"}\n                      onClick={() => selectAssessmentVersion(row)}>\n                      {formatRecordDateTime(row.createdAt)}\n                    </button>\n                  ))}\n                </div>\n              </section>\n              <section className=\"review-request-modal-card\">\n                <h3>Assessment Scores and Severity</h3>\n                <p><strong>Severity:</strong> {selected.priority || \"Not available\"}</p>\n                {selected.instrumentResults ? (\n                  <div className=\"review-request-detail-grid\">\n                    <p><strong>WHO-5:</strong> {selected.instrumentResults.who5?.percentageScore ?? \"—\"}/100</p>\n                    <p><strong>PHQ-9:</strong> {selected.instrumentResults.phq9?.totalScore ?? \"—\"}/27</p>\n                    <p><strong>GAD-7:</strong> {selected.instrumentResults.gad7?.totalScore ?? \"—\"}/21</p>\n                    <p><strong>DASS-21 Depression:</strong> {selected.instrumentResults.dass21?.depression?.adjustedScore ?? \"—\"}/42</p>\n                    <p><strong>DASS-21 Anxiety:</strong> {selected.instrumentResults.dass21?.anxiety?.adjustedScore ?? \"—\"}/42</p>\n                    <p><strong>DASS-21 Stress:</strong> {selected.instrumentResults.dass21?.stress?.adjustedScore ?? \"—\"}/42</p>\n                  </div>\n                ) : <p><strong>Legacy score:</strong> {selected.score ?? \"Not available\"}</p>}\n              </section>\n              <div className=\"review-request-modal-actions\"><button type=\"button\" className=\"secondary-button\" onClick={closeAssessmentReview}>Close</button></div>\n            </div>\n          </section>\n        </div>\n      )}\n\n      {selected && !isSuperAdmin && (\n\n        <div\n\n          className=\"review-request-modal-backdrop\"",
+    "description": "Admin sees score-and-severity-only assessment modal"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "    return Boolean(\n      user.role ===\n        \"counselor\" &&\n      row?.assignedCounselorId &&\n      row.assignedCounselorId !==\n        user.id\n    );",
+    "new": "    return Boolean(\n      user.role === \"super_admin\" ||\n      (user.role === \"counselor\" && row?.assignedCounselorId && row.assignedCounselorId !== user.id)\n    );",
+    "description": "Admin counseling modal always read-only"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "  async function saveRequestUpdate() {\n    if (!selected || saving || !reviewEditing || privateNotesLoading) return;",
+    "new": "  async function saveRequestUpdate() {\n    if (user.role !== \"counselor\") {\n      alert(\"Only the assigned Guidance Counselor can update a counseling request.\");\n      return;\n    }\n    if (!selected || saving || !reviewEditing || privateNotesLoading) return;",
+    "description": "Guard counseling update from admin even if invoked"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                  Counselor Review\n                </h3>\n\n\n                {requestIsReadOnly(",
+    "new": "                  {isSuperAdmin ? \"Counselor Review — Read-only\" : \"Counselor Review\"}\n                </h3>\n\n                {isSuperAdmin && (\n                  <p className=\"notice\">Super Admin may review counseling details, status and remarks, but only the assigned counselor may edit them.</p>\n                )}\n\n                {!isSuperAdmin && requestIsReadOnly(",
+    "description": "Admin counseling modal explanatory notice"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                    disabled={reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}",
+    "new": "                    disabled={isSuperAdmin || reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}",
+    "description": "Disable counselor edit button for admin"
+  },
+  {
+    "file": "src/config/collegeRoster.js",
+    "old": "  { college: \"College of Hospitality and Tourism Management\", counselor: \"Ms. Christine Agpoon\" },",
+    "new": "  { college: \"College of Tourism and Hospitality Management\", counselor: \"Ms. Christine Agpoon\" },",
+    "description": "Update registration college dropdown label"
+  },
+  {
+    "file": "src/config/collegeRoster.js",
+    "old": "  \"College of Hospitality and Tourism Management\":\n    \"College of Tourism and Hospitality Management\"",
+    "new": "  \"College of Tourism and Hospitality Management\":\n    \"College of Hospitality and Tourism Management\"",
+    "description": "Switch legacy program fallback mapping"
+  },
+  {
+    "file": "src/config/collegeRoster.js",
+    "old": "export function collegePrograms(college) {\n  const officialName = String(college || \"\").trim();",
+    "new": "export const PREVIOUS_TOURISM_COLLEGE_NAME = \"College of Hospitality and Tourism Management\";\nexport const CURRENT_TOURISM_COLLEGE_NAME = \"College of Tourism and Hospitality Management\";\nexport function canonicalCollegeName(college) {\n  const raw = String(college ?? \"\").trim();\n  return raw.toLowerCase() === PREVIOUS_TOURISM_COLLEGE_NAME.toLowerCase()\n    ? CURRENT_TOURISM_COLLEGE_NAME : raw;\n}\n\nexport function collegePrograms(college) {\n  const officialName = canonicalCollegeName(college);",
+    "description": "Canonical alias used for old college records"
+  },
+  {
+    "file": "server/app.js",
+    "old": "import { COLLEGE_OPTIONS, collegePrograms } from '../src/config/collegeRoster.js';",
+    "new": "import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from '../src/config/collegeRoster.js';\nimport { presentDocumentForUser } from './adminAssessmentView.js';",
+    "description": "Register canonicalizer + safe assessment projection imports"
+  },
+  {
+    "file": "server/app.js",
+    "old": "if (!directory?.data?.active || directory.data.department !== department || !str(directory.data.name))",
+    "new": "if (!directory?.data?.active || canonicalCollegeName(directory.data.department) !== canonicalCollegeName(department) || !str(directory.data.name))",
+    "description": "Registration accepts approved counselor under legacy college name"
+  },
+  {
+    "file": "server/app.js",
+    "old": "    res.json(found || { id, data:null, version:null });",
+    "new": "    res.json(found ? { ...found, data: presentDocumentForUser(req.user, collection, found.data) } : { id, data:null, version:null });",
+    "description": "Redact Super Admin assessment details from doc get endpoint"
+  },
+  {
+    "file": "server/app.js",
+    "old": "if(await authDocAccess(pool,req.user,collection,r.id,'read',data,null,lookup)) allowed.push({id:r.id,data,version:Number(r.version)});",
+    "new": "if(await authDocAccess(pool,req.user,collection,r.id,'read',data,null,lookup)) allowed.push({id:r.id,data:presentDocumentForUser(req.user,collection,data),version:Number(r.version)});",
+    "description": "Redact Super Admin assessment details from doc query endpoint"
+  },
+  {
+    "file": "src/utils/collegeCounselorStudentAccess.mjs",
+    "old": "const normalize = value => String(value ?? '').trim().toLowerCase();",
+    "new": "const normalize = value => {\n  const clean = String(value ?? '').trim().toLowerCase();\n  return clean === 'college of hospitality and tourism management'\n    ? 'college of tourism and hospitality management' : clean;\n};",
+    "description": "Existing old college still matches updated counselor account"
+  },
+  {
+    "file": "src/pages/auth/Register.jsx",
+    "old": "import { COLLEGE_OPTIONS, collegePrograms } from \"../../config/collegeRoster\";",
+    "new": "import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from \"../../config/collegeRoster\";",
+    "description": "Registration counselor college alias helper"
+  },
+  {
+    "file": "src/pages/auth/Register.jsx",
+    "old": "          counselor =>\n            String(\n              counselor.department ||\n              \"\"\n            )\n              .trim()\n              .toLowerCase() ===\n            String(\n              form.department ||\n              \"\"\n            )\n              .trim()\n              .toLowerCase()",
+    "new": "          counselor =>\n            canonicalCollegeName(counselor.department).toLowerCase() ===\n            canonicalCollegeName(form.department).toLowerCase()",
+    "description": "Match old counselor college to new dropdown"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "import { COLLEGE_OPTIONS, collegePrograms } from \"./config/collegeRoster\";",
+    "new": "import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from \"./config/collegeRoster\";",
+    "description": "College name alias for existing records"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "function counselorCollegeLabel(\n  value\n) {\n\n  const cleanValue =\n    String(\n      value || \"\"\n    ).trim();\n\n\n  return cleanValue ||\n    \"Not provided\";\n}",
+    "new": "function counselorCollegeLabel(\n  value\n) {\n\n  const cleanValue =\n    String(\n      value || \"\"\n    ).trim();\n\n\n  return canonicalCollegeName(cleanValue) ||\n    \"Not provided\";\n}",
+    "description": "Canonical label in views"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "          counselor.department ===\n            form.department &&",
+    "new": "          canonicalCollegeName(counselor.department) ===\n            canonicalCollegeName(form.department) &&",
+    "description": "Referral selected college matches legacy counselor assignment"
+  },
+  {
+    "file": "src/services/referralService.js",
+    "old": "import { requireCurrentProfile, requireRole, queryDocToRow, normalizeFirestoreData, dispatchMindTrackEvent } from \"./firebaseData\";",
+    "new": "import { requireCurrentProfile, requireRole, queryDocToRow, normalizeFirestoreData, dispatchMindTrackEvent } from \"./firebaseData\";\nimport { canonicalCollegeName } from \"../config/collegeRoster\";",
+    "description": "Service referral college alias"
+  },
+  {
+    "file": "src/services/referralService.js",
+    "old": "  const counselorSnap = await getDocs(query(collection(db, \"counselorDirectory\"), where(\"department\", \"==\", targetDepartment), where(\"active\", \"==\", true)));\n  const counselor = counselorSnap.docs[0] ? { id: counselorSnap.docs[0].id, ...counselorSnap.docs[0].data() } : null;\n  if (!counselor) throw new Error(\"No active Guidance Counselor is assigned to the selected college/department.\");",
+    "new": "  const counselorSnap = await getDocs(query(collection(db, \"counselorDirectory\"), where(\"active\", \"==\", true)));\n  const counselors = counselorSnap.docs.map(row => ({ id: row.id, ...row.data() }))\n    .filter(row => canonicalCollegeName(row.department) === canonicalCollegeName(targetDepartment));\n  if (counselors.length !== 1) throw new Error(\"Exactly one active Guidance Counselor must be assigned to the selected college/department.\");\n  const counselor = counselors[0];",
+    "description": "Referral requires unique assigned counselor across old/new college aliases"
+  },
+  {
+    "file": "server/incomingCounselorNotifications.js",
+    "old": "  const [candidates] = await conn.execute(\n    `SELECT a.id FROM counselor_assignments ca\n     JOIN accounts a ON a.id=ca.counselor_id\n     WHERE ca.active=1 AND ca.active_department=?\n       AND a.role='counselor' AND a.approval_status='Approved' AND a.disabled=0\n       AND a.email_verified_at IS NOT NULL`,\n    [clean(department,255).toLowerCase()]\n  );",
+    "new": "  const selectedCollege = clean(department,255).toLowerCase();\n  const oldCollege = 'college of hospitality and tourism management';\n  const newCollege = 'college of tourism and hospitality management';\n  const acceptedNames = [oldCollege, newCollege].includes(selectedCollege)\n    ? [oldCollege, newCollege] : [selectedCollege];\n  const [candidates] = await conn.execute(\n    `SELECT a.id FROM counselor_assignments ca\n     JOIN accounts a ON a.id=ca.counselor_id\n     WHERE ca.active=1 AND ca.active_department IN (${acceptedNames.map(() => '?').join(',')})\n       AND a.role='counselor' AND a.approval_status='Approved' AND a.disabled=0\n       AND a.email_verified_at IS NOT NULL`,\n    acceptedNames\n  );",
+    "description": "Notification referral routing recognizes college alias and catches duplicate assignments"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "<strong>Session {session.sessionNumber}</strong>",
+    "new": "<strong>Session {session.sessionLabel || (Number.isInteger(Number(session.sessionNumber)) && Number(session.sessionNumber) >= 2 ? `1.${Number(session.sessionNumber) - 1}` : session.sessionNumber)}</strong>",
+    "description": "Show follow-up numbers 1.1, 1.2, etc. when stored as session 2, 3"
+  },
+  {
+    "file": "server/app.js",
+    "old": "            const department=str(value.department,255);\n            const activeDepartment=value.active?department.toLowerCase():null;",
+    "new": "            const department=str(value.department,255);\n            // Legacy and renamed Tourism/Hospitality titles represent one college.\n            // Refuse to activate a second counselor under the other spelling.\n            if (value.active) {\n              const canonical = canonicalCollegeName(department);\n              const aliases = canonical === 'College of Tourism and Hospitality Management'\n                ? ['college of tourism and hospitality management', 'college of hospitality and tourism management']\n                : [department.toLowerCase()];\n              const [existingCounselors] = await conn.execute(\n                `SELECT counselor_id FROM counselor_assignments WHERE active=1 AND LOWER(department) IN (${aliases.map(() => '?').join(',')}) AND counselor_id<>? LIMIT 1`,\n                [...aliases, id]\n              );\n              if (existingCounselors.length) throw httpError(409,'counselor/duplicate-office',\n                'Another active Guidance Counselor is already assigned to this college.');\n            }\n            const activeDepartment=value.active?department.toLowerCase():null;",
+    "description": "Protect old/new college alias against duplicate active counselor activation"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                            {canEdit && (\n\n                              <div",
+    "new": "                            {(Number(row.sessionNumber || 0) > 0 || row.counselorRemarks ||\n                              [\"Scheduled for counseling\", \"Rescheduled\", \"Follow-up Counseling\", \"Terminated\"].includes(normalizeCounselingRequestStatus(row.status))) && (\n                              <StudentCounselingSessionHistory consultationId={row.id} consultation={row} />\n                            )}\n\n                            {canEdit && (\n\n                              <div",
+    "description": "Student My Requests displays per-session counselor remarks and status"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                {requestIsReadOnly(\n                  selected\n                ) && (\n\n                  <div className=\"notice\">\n                    Read-only record: this counseling request was transferred",
+    "new": "                {!isSuperAdmin && requestIsReadOnly(\n                  selected\n                ) && (\n\n                  <div className=\"notice\">\n                    Read-only record: this counseling request was transferred",
+    "description": "Admin no longer sees misleading transferred-request notice"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                <div className=\"review-request-modal-actions counseling-review-edit-actions\">\n                  <button\n                    type=\"button\"\n                    className=\"primary-button\"\n                    disabled={isSuperAdmin || reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}\n                    onClick={() => {\n                      setStatusDraft(normalizeCounselingRequestStatus(selected?.status) || \"\");\n                      setReviewEditing(true);\n                    }}\n                  >\n                    Edit\n                  </button>\n                  <button\n                    type=\"button\"\n                    className=\"primary-button\"\n                    disabled={!reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}\n                    onClick={saveRequestUpdate}\n                  >\n                    {saving ? \"Saving...\" : \"Save\"}\n                  </button>\n",
+    "new": "                <div className=\"review-request-modal-actions counseling-review-edit-actions\">\n                  {!isSuperAdmin && (<div className=\"counseling-counselor-only-actions\" style={{ display: \"contents\" }}>\n                  <button\n                    type=\"button\"\n                    className=\"primary-button\"\n                    disabled={isSuperAdmin || reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}\n                    onClick={() => {\n                      setStatusDraft(normalizeCounselingRequestStatus(selected?.status) || \"\");\n                      setReviewEditing(true);\n                    }}\n                  >\n                    Edit\n                  </button>\n                  <button\n                    type=\"button\"\n                    className=\"primary-button\"\n                    disabled={!reviewEditing || saving || privateNotesLoading || originalSessionLocked || caseSessionsLoading || Boolean(caseSessionsError) || requestIsReadOnly(selected)}\n                    onClick={saveRequestUpdate}\n                  >\n                    {saving ? \"Saving...\" : \"Save\"}\n                  </button>\n                  </div>)}\n",
+    "description": "Hide counseling Edit and Save controls entirely for Super Admin"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      if (action === 'delete') return isAdmin;\n      if (action === 'update') return isAdmin && before.role === after.role && before.email === after.email && before.approvalStatus === after.approvalStatus ||\n        (isCounselor",
+    "new": "      if (action === 'delete') return false;\n      if (action === 'update') return (isAdmin && before?.role === 'student' && typeof after.lastTransferRequestId === 'string' &&\n         keysOnly(before, after, ['assignedCounselorId','assignedCounselorName','assignedCounselorDepartment','lastTransferRequestId','updatedAt']) &&\n         await adminTransferOk(after.lastTransferRequestId, id, null, after.assignedCounselorId)) ||\n        (isCounselor",
+    "description": "Deny Super Admin profile edits except approved transfer"
+  },
+  {
+    "file": "server/security.js",
+    "old": "      return self(user,id) && action !== 'delete' || isAdmin;",
+    "new": "      return self(user,id) && action !== 'delete';",
+    "description": "Super Admin cannot modify other private profiles"
+  },
+  {
+    "file": "server/security.js",
+    "old": "    case 'assessmentProgress': return self(user,id) || (action === 'delete' && isAdmin);",
+    "new": "    case 'assessmentProgress': return self(user,id) && action !== 'delete';",
+    "description": "Admin cannot delete assessment progress"
+  },
+  {
+    "file": "server/app.js",
+    "old": "const requireAdmin = (req,_res,next) => admin(req.user) ? next() : next(httpError(403,'permission-denied','Super Admin access required.'));",
+    "new": "const requireAdmin = (req,_res,next) => admin(req.user) ? next() : next(httpError(403,'permission-denied','Super Admin access required.'));\n\nfunction counselorCollegeAliases(value) {\n  const normalized = canonicalCollegeName(String(value || '').trim()).toLowerCase();\n  return normalized === 'college of tourism and hospitality management'\n    ? ['college of tourism and hospitality management', 'college of hospitality and tourism management']\n    : [normalized];\n}",
+    "description": "Normalize old/new counselor college assignments for registration and approvals"
+  },
+  {
+    "file": "server/app.js",
+    "old": "      const [assignments] = await pool.execute(\n        'SELECT counselor_id FROM counselor_assignments WHERE active_department=? AND active=1 LIMIT 2',\n        [department.toLowerCase()]\n      );",
+    "new": "      const aliases = counselorCollegeAliases(department);\n      const [assignments] = await pool.execute(\n        `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND active=1 LIMIT 2`,\n        aliases\n      );",
+    "description": "Student registration resolves legacy approved college counselor"
+  },
+  {
+    "file": "server/app.js",
+    "old": "        const [assignments] = await conn.execute(\n          'SELECT counselor_id FROM counselor_assignments WHERE active_department=? AND active=1 LIMIT 2 FOR UPDATE',\n          [department.toLowerCase()]\n        );",
+    "new": "        const aliases = counselorCollegeAliases(department);\n        const [assignments] = await conn.execute(\n          `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND active=1 LIMIT 2 FOR UPDATE`,\n          aliases\n        );",
+    "description": "Approving student with old/new college counselor directory"
+  },
+  {
+    "file": "server/app.js",
+    "old": "if (!directory?.data?.active || directory.data.department !== department || !str(directory.data.name) ||\n            !counselorAccount",
+    "new": "if (!directory?.data?.active || canonicalCollegeName(directory.data.department) !== canonicalCollegeName(department) || !str(directory.data.name) ||\n            !counselorAccount",
+    "description": "Account approval recognizes old college label"
+  },
+  {
+    "file": "server/app.js",
+    "old": "        const [[conflict] = []] = await conn.execute('SELECT counselor_id FROM counselor_assignments WHERE active_department=? AND counselor_id<>?', [department.toLowerCase(),id]);",
+    "new": "        const aliases = counselorCollegeAliases(department);\n        const [[conflict] = []] = await conn.execute(\n          `SELECT counselor_id FROM counselor_assignments WHERE active_department IN (${aliases.map(() => '?').join(',')}) AND counselor_id<>?`,\n          [...aliases, id]\n        );",
+    "description": "Admin counselor approval rejects duplicate legacy/new office assignment"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "await requireRole(\"counselor\");",
+    "description": "Only counselors may retrieve private follow-up session notes"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "const counselor = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "const counselor = await requireRole(\"counselor\");",
+    "description": "Only counselors may save private follow-up session notes"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "  await requireRole([\"counselor\", \"super_admin\"]);\n  await updateDoc(doc(db, \"counselingSessions\", sessionId),",
+    "new": "  await requireRole(\"counselor\");\n  await updateDoc(doc(db, \"counselingSessions\", sessionId),",
+    "description": "Only counselors may save student-facing session remarks"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "const actor = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "const actor = await requireRole(\"counselor\");",
+    "description": "Only counselors may change follow-up status or book session"
+  },
+  {
+    "file": "src/services/referralService.js",
+    "old": "  await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "  await requireRole(\"counselor\");",
+    "description": "Only counselor can update referral status and remarks"
+  },
+  {
+    "file": "src/services/referralService.js",
+    "old": "  const reviewer = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "  const reviewer = await requireRole(\"counselor\");",
+    "description": "Only counselor can save private referral notes"
+  },
+  {
+    "file": "src/services/assessmentCaseService.js",
+    "old": "const reviewer = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "const reviewer = await requireRole(\"counselor\");",
+    "description": "Only assigned counselor can finalize assessment"
+  },
+  {
+    "file": "src/services/referralService.js",
+    "old": "export async function getReferralNotes(referralId) {\n  await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function getReferralNotes(referralId) {\n  await requireRole(\"counselor\");",
+    "description": "Only counselor can read referral private notes"
+  },
+  {
+    "file": "src/services/profileService.js",
+    "old": "    getDocs(query(collection(db, \"counselingNotes\"), where(\"ownerId\", \"==\", id))).catch(() => null),",
+    "new": "    self.role === \"super_admin\" ? Promise.resolve(null) :\n      getDocs(query(collection(db, \"counselingNotes\"), where(\"ownerId\", \"==\", id))).catch(() => null),",
+    "description": "Admin user profile never requests private counseling notes"
+  },
+  {
+    "file": "src/services/profileService.js",
+    "old": "    sessionNotes: [...sessionNotes, ...sessions.filter(row => row.privateNotes)],",
+    "new": "    sessionNotes: self.role === \"super_admin\" ? [] : [...sessionNotes, ...sessions.filter(row => row.privateNotes)],",
+    "description": "Admin user profile never renders legacy embedded private notes"
+  },
+  {
+    "file": "src/components/UserProfileFullScreen.jsx",
+    "old": "    if (!selectedHistoryFollowupId) { setHistoryFollowupNotesLoading(false); return () => { active = false; }; }",
+    "new": "    if (!selectedHistoryFollowupId || currentUser.role !== \"counselor\") { setHistoryFollowupNotesLoading(false); return () => { active = false; }; }",
+    "description": "Do not fetch follow-up private session notes for Super Admin"
+  },
+  {
+    "file": "src/components/UserProfileFullScreen.jsx",
+    "old": "  }, [selectedHistoryFollowupId]);",
+    "new": "  }, [selectedHistoryFollowupId, currentUser.role]);",
+    "description": "Recheck profile note permissions when role changes"
+  },
+  {
+    "file": "src/components/UserProfileFullScreen.jsx",
+    "old": "                  These notes are visible only to authorized counselors and the Super Admin.",
+    "new": "                  Private notes are visible only to authorized counselors; Super Admin may view session status and counselor remarks.",
+    "description": "Correct counseling-history privacy explanation"
+  },
+  {
+    "file": "src/components/UserProfileFullScreen.jsx",
+    "old": "                    {selectedHistoryNote && (",
+    "new": "                    {currentUser.role === \"counselor\" && selectedHistoryNote && (",
+    "description": "Hide private initial counseling notes for Super Admin"
+  },
+  {
+    "file": "src/components/UserProfileFullScreen.jsx",
+    "old": "                      <button type=\"button\" className=\"secondary-button\" onClick={() => setSelectedHistoryFollowupId(old => old === session.id ? \"\" : session.id)}>\n                        {selectedHistoryFollowupId === session.id ? \"Hide session notes\" : \"View session notes\"}\n                      </button>\n                      {selectedHistoryFollowupId === session.id && (",
+    "new": "                      {currentUser.role === \"counselor\" && (\n                        <button type=\"button\" className=\"secondary-button\" onClick={() => setSelectedHistoryFollowupId(old => old === session.id ? \"\" : session.id)}>\n                          {selectedHistoryFollowupId === session.id ? \"Hide session notes\" : \"View session notes\"}\n                        </button>\n                      )}\n                      {currentUser.role === \"counselor\" && selectedHistoryFollowupId === session.id && (",
+    "description": "Hide follow-up private notes UI from Super Admin"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                                {isSuperAdmin && [\"student\", \"teaching\", \"non_teaching\"].includes(String(account.role || \"\").toLowerCase()) && (\n                                  <button\n                                    type=\"button\"\n                                    className=\"text-button admin-user-profile-delete-action\"\n                                    disabled={Boolean(deletingStudentId)}\n                                    onClick={() => void confirmDeleteTestStudent(account)}\n                                  >\n                                    {deletingStudentId === account.id ? \"Deleting…\" : \"Delete Account\"}\n                                  </button>\n                                )}",
+    "new": "                                {/* User profile is read-only for Super Admin. */}",
+    "description": "Hide account deletion from read-only User Profiles page"
+  },
+  {
+    "file": "src/App.jsx",
+    "old": "                  Review the request details, update the status,\n                  and add counselor remarks.",
+    "new": "                  {isSuperAdmin\n                    ? \"View request details and student-facing counselor remarks. Private counseling notes are restricted to assigned counselors.\"\n                    : \"Review the request details, update the status, and add counselor remarks.\"}",
+    "description": "Counseling modal explains read-only privacy rules"
+  },
+  {
+    "file": "scripts/stagingCollegeDemoPlan.mjs",
+    "old": "  ['College of Hospitality and Tourism Management', 'chtm'],",
+    "new": "  ['College of Tourism and Hospitality Management', 'chtm'],",
+    "description": "Keep demo-plan roster compatible with renamed college without changing demo emails"
+  },
+  {
+    "file": "src/services/sessionService.js",
+    "old": "export async function bookFollowupFromSession(sessionId, date, time) {\n  const actor = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function bookFollowupFromSession(sessionId, date, time) {\n  const actor = await requireRole(\"counselor\");",
+    "description": "Only assigned counselor may book follow-up sessions"
+  },
+  {
+    "file": "src/services/assessmentCaseService.js",
+    "old": "export async function updateAssessmentCaseRemarks({ assessmentId, remarks = \"\" }) {\n  const reviewer = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function updateAssessmentCaseRemarks({ assessmentId, remarks = \"\" }) {\n  const reviewer = await requireRole(\"counselor\");",
+    "description": "Only counselor can edit assessment case remarks"
+  },
+  {
+    "file": "src/services/counselingService.js",
+    "old": "export async function updateCounselingRequest(id, status, remarks = \"\", schedule = {}) {\n  const reviewer = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function updateCounselingRequest(id, status, remarks = \"\", schedule = {}) {\n  const reviewer = await requireRole(\"counselor\");",
+    "description": "Block Super Admin from counseling status and remarks in client service"
+  },
+  {
+    "file": "src/services/counselingService.js",
+    "old": "export async function getCounselingNotes(id) {\n  await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function getCounselingNotes(id) {\n  await requireRole(\"counselor\");",
+    "description": "Private counseling notes can only be read by counselors"
+  },
+  {
+    "file": "src/services/counselingService.js",
+    "old": "export async function saveCounselingNotes(id, notes) {\n  const profile = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function saveCounselingNotes(id, notes) {\n  const profile = await requireRole(\"counselor\");",
+    "description": "Only counselors save private initial-session notes"
+  },
+  {
+    "file": "src/services/followupSessionService.js",
+    "old": "export async function bookFollowupSession(consultationId, date, time, durationMinutes = 50) {\n  const counselor = await requireRole([\"counselor\", \"super_admin\"]);",
+    "new": "export async function bookFollowupSession(consultationId, date, time, durationMinutes = 50) {\n  const counselor = await requireRole(\"counselor\");",
+    "description": "Only counselor may create follow-up session via alternate service"
+  },
+  {
+    "file": "server/security.js",
+    "old": "  switch (collection) {",
+    "new": "  // Profile/case reassignment is permitted only as part of an explicitly approved\n  // transfer. Ordinary status changes, remarks edits, and profile edits stay denied.\n  const adminTransferOk = async (tid, ownerId, cid = null, targetId = '') => {\n    const x = (await lookup('transferRequests', tid))?.data || {};\n    return isAdmin && x.status === 'Approved' && x.ownerId === ownerId &&\n      x.targetCounselorId === targetId && x.approvedById === user.id &&\n      (cid == null || x.consultationId === cid);\n  };\n  switch (collection) {",
+    "description": "Allow verified Super Admin transfer workflow without general write access"
+  }
+]

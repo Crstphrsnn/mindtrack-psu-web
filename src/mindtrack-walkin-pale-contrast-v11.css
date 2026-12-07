@@ -1,0 +1,176 @@
+/* MindTrack v11 — Walk-in close accessibility + counselor pale-surface contrast.
+ * Additive CSS: does not modify App.jsx, counseling data, authorization, or other roles.
+ * Loaded last from main.jsx. The 'dark theme' uses data-theme=dark on <html>.
+ */
+
+/* Walk-in detail dialog: a reachable, reliably-sized Close control.
+   Works with mouse, touch and keyboard. Don't force the whole dialog to change color. */
+.inventory-modal-backdrop { padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.inventory-modal {
+  width: min(860px, 100%);
+  max-height: min(88dvh, 920px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 84px;
+}
+.inventory-modal .inventory-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 10px;
+  margin: -8px -8px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #b4c8df;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 5px 14px rgba(10, 31, 58, .12);
+}
+.inventory-modal .inventory-modal-head h2 { min-width: 0; overflow-wrap: anywhere; margin: 0; }
+.inventory-modal .inventory-modal-head > button {
+  position: relative;
+  z-index: 13;
+  flex: 0 0 auto;
+  min-width: 94px;
+  min-height: 48px;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border-radius: 10px;
+  background: #dcecff;
+  color: #11345e;
+  border: 2px solid #6396ce;
+}
+.inventory-modal .inventory-modal-head > button:is(:hover, :active) { background: #b9daff; color: #092747; }
+.inventory-modal .inventory-modal-head > button:focus-visible { outline: 3px solid #f0b72f; outline-offset: 3px; }
+:root[data-theme="dark"] .inventory-modal .inventory-modal-head {
+  background: #172b46 !important;
+  border-bottom-color: #7897b9 !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .32);
+}
+:root[data-theme="dark"] .inventory-modal .inventory-modal-head h2 {
+  color: #eaf5ff !important;
+  -webkit-text-fill-color: #eaf5ff !important;
+}
+:root[data-theme="dark"] .inventory-modal .inventory-modal-head > button {
+  background: #d6e9ff !important;
+  border-color: #94bfea !important;
+  color: #10375e !important;
+  -webkit-text-fill-color: #10375e !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .inventory-modal .inventory-modal-head > button:is(:hover, :active) { background: #b5d9ff !important; }
+@media (max-width: 700px) {
+  .inventory-modal { max-height: calc(100dvh - 20px); }
+  .inventory-modal .inventory-modal-head { padding: 12px 8px; }
+  .inventory-modal .inventory-modal-head > button { min-width: 76px; min-height: 48px; }
+}
+
+/* Preserve deliberately light counselor surfaces, but fix the white-on-white ink.
+   The old global dark theme colors all nested text pale regardless of background.
+   Real form inputs and filled buttons retain their own foreground/background pairing. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mt-transfer-card, .mt-transfer-request-item, .mt-transfer-stat,
+  .mt-transfer-selection, .mt-transfer-approval-note
+) {
+  color: #123353 !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mt-transfer-card, .mt-transfer-request-item, .mt-transfer-stat
+) :is(p, label, small, strong, b, em, .mt-transfer-eyebrow,
+  .mt-transfer-awaiting, .mt-transfer-request-info > div):not(:where(
+    button, button *, .mt-transfer-status, .mt-transfer-status *
+  )) {
+  color: #163a62 !important;
+  -webkit-text-fill-color: #163a62 !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mt-transfer-stat, .mt-transfer-tab.is-active, .mt-transfer-approval-note,
+  .mt-transfer-selection
+) :is(span, strong, b, small):not(:where(.mt-transfer-status, .mt-transfer-status *)) {
+  color: #15375e !important;
+  -webkit-text-fill-color: #15375e !important;
+  opacity: 1 !important;
+}
+/* Light/pastel pills in assessment/user profile lists: navy on cream and lime. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .transferred-table-badge, .mt-transfer-status-approved,
+  .mt-transfer-status-pending, .mindtrack-session-card-top > span,
+  .mindtrack-session-count
+) {
+  color: #173756 !important;
+  -webkit-text-fill-color: #173756 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mt-transfer-card, .mt-transfer-request-item
+) :is(.mt-transfer-tab, .mt-transfer-collapse) {
+  min-height: 44px;
+  color: #183d64 !important;
+  -webkit-text-fill-color: #183d64 !important;
+}
+/* Existing dark colored fields on white transfer cards still require LIGHT ink. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mt-transfer-card :is(input,select,textarea) {
+  color: #f2f8ff !important;
+  -webkit-text-fill-color: #f2f8ff !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mt-transfer-card :is(input,textarea)::placeholder {
+  color: #d0e1f5 !important;
+  opacity: 1;
+}
+/* Pale assessment severity and transfer badges must NOT inherit white ink. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .priority.minimal-none, .priority.minimal, .priority.mild,
+  .priority.moderate, .priority.moderately-severe, .priority.severe,
+  .priority.no-assessment, .priority.no-severity,
+  .transferred-badge, .transferred-profile-badge, .transfer-pending-label,
+  .assessment-count-badge
+) {
+  color: #173757 !important;
+  -webkit-text-fill-color: #173757 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .priority.critical, .priority.extremely-severe
+) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+/* Dark navy gradient is for prominent headings on PALE cards only.
+   Use solid ink for small labels/values to preserve legibility. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mt-transfer-card .mt-transfer-section-head h2 {
+  color: #15365e !important;
+  -webkit-text-fill-color: #15365e !important;
+}
+@supports (-webkit-background-clip: text) {
+  :root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] .mt-transfer-card .mt-transfer-section-head h2 {
+    background-image: linear-gradient(105deg, #0e345b, #2466a7 55%, #18365c) !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+}
+/* Light counseling cards or status chips that intentionally stay pale. */
+:root[data-theme="dark"] .app-shell[data-mindtrack-role="counselor"] :is(
+  .mindtrack-session-intro > span,
+  .mindtrack-calendar-day .mindtrack-session-count,
+  .counselor-filter-count.light
+) {
+  color: #173a60 !important;
+  -webkit-text-fill-color: #173a60 !important;
+}
+/* Force high-contrast text in the pale Walk-in Close button regardless of global
+   :is(button) rules, without rewriting arbitrary action buttons. */
+@media print {
+  .inventory-modal .inventory-modal-head { position: static; box-shadow: none; }
+}
