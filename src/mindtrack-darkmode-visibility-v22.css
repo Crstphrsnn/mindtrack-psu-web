@@ -1,3 +1,94 @@
+/* V62: dark-only counselor contrast. First layer wins legacy !important rules. */
+@layer mindtrack-counselor-dark-v62 {
+  @media screen {
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-legend {
+      background: #17283f !important;
+      border-color: #58718f !important;
+      color: #edf4fc !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-legend-item,
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-legend-item > :is(strong, span:not(.counseling-urgency-dot)) {
+      color: #edf4fc !important;
+      -webkit-text-fill-color: currentColor !important;
+      opacity: 1 !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-dot.urgent { background: #f87171 !important; }
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-dot.standard { background: #4ade80 !important; }
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-badge.urgent {
+      background: #450a0a !important; border-color: #f87171 !important;
+      color: #fecaca !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .counseling-urgency-badge.standard {
+      background: #14532d !important; border-color: #4ade80 !important;
+      color: #dcfce7 !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers {
+      color: #edf4fc !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(.mt-transfer-card,.mt-transfer-tab-panel,.mt-transfer-request-item,.mt-transfer-selection) {
+      background: #17283f !important; border-color: #58718f !important;
+      color: #edf4fc !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(h1,h2,h3,.mt-transfer-eyebrow) {
+      background-image: none !important; color: #c7e3ff !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(.mt-transfer-field label,.mt-transfer-empty strong,.mt-transfer-request-info strong,.mt-transfer-selection span,.mt-transfer-selection strong) {
+      color: #edf4fc !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(.mt-transfers-heading p,.mt-transfer-section-head p,.mt-transfer-field small,.mt-transfer-empty p,.mt-transfer-request-info p,.mt-transfer-loading) {
+      color: #c5d5e9 !important; -webkit-text-fill-color: currentColor !important; opacity: 1 !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field label span[aria-hidden="true"] {
+      color: #fca5a5 !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field :is(select,textarea,option) {
+      color-scheme: dark; background: #102238 !important; color: #edf4fc !important;
+      border-color: #819ab8 !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-field textarea::placeholder {
+      color: #c5d5e9 !important; -webkit-text-fill-color: currentColor !important; opacity: 1 !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(1) { --v62-stat-bg:#233e61; --v62-stat-ink:#dcecff; }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(2) { --v62-stat-bg:#49371a; --v62-stat-ink:#ffebbb; }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat:nth-child(3) { --v62-stat-bg:#193e34; --v62-stat-ink:#d4fbea; }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat {
+      background: var(--v62-stat-bg) !important; border-color: #58718f !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-stat :is(strong,span,svg) {
+      color: var(--v62-stat-ink) !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-approval-note {
+      background: #203b5d !important; border-color: #58718f !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-approval-note :is(span,svg) {
+      color: #dcecff !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tabs { background: #13243a !important; border-color: #58718f !important; }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(.mt-transfer-tab,.mt-transfer-collapse) {
+      background: #243b57 !important; color: #edf4fc !important; border-color: #819ab8 !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab[aria-selected="true"] {
+      background: #315c9b !important; color: #fff !important; border-color: #89b5eb !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-tab > span {
+      background: #dcecff !important; color: #173658 !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers .mt-transfer-submit:not(:disabled) {
+      background: #2856a1 !important; color: #fff !important; -webkit-text-fill-color: currentColor !important;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(.mt-transfer-submit,.mt-transfer-accept,.mt-transfer-decline):disabled {
+      background: #26374b !important; color: #c5d5e9 !important; -webkit-text-fill-color: currentColor !important;
+      opacity: 1 !important; cursor: not-allowed;
+    }
+    :root[data-theme="dark"] .app-shell .content .mt-transfers :is(button,select,textarea):focus-visible {
+      outline: 2px solid #ffdb76 !important; outline-offset: 2px;
+    }
+  }
+}
+
 /* V53 — Warm Ivory / Blue / Gold. Presentation only, screen-only so that
    the existing report print selection and printed layouts are untouched.
    First layer wins over legacy !important palette and layout declarations. */
