@@ -13,22 +13,18 @@ const layout = read('src/components/Layout.jsx');
 const server = read('server/app.js');
 const security = read('server/security.js');
 
-const urgentConcerns = [
-  'Physical Abuse',
-  'Sexual Abuse',
-  'Rape or Sexual Assault',
-  'Family Violence',
-  'Sexual Harassment',
-  'Threats',
-  'Severe Bullying or Cyberbullying',
-  'Stalking or Persistent Harassment',
-];
-
-test('V60 includes the requested urgent counseling concern categories', () => {
-  for (const concern of urgentConcerns) assert.match(urgency, new RegExp(concern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(urgency, /level:\s*"Urgent"/);
+test('current urgent counseling categories and historical urgency are preserved', async () => {
+  const {COUNSELING_CONCERNS, counselingUrgencyForConcern} = await import('../src/config/counselingUrgency.js');
+  const values = COUNSELING_CONCERNS.map(x => x.value);
+  for (const concern of ['Self harm thoughts/behavior','Sexual assault','Physical Abuse','Sexual Harassment','Threats','Bullying','Cyberbullying']) {
+    assert.ok(values.includes(concern));
+    assert.equal(counselingUrgencyForConcern(concern), 'Urgent');
+  }
+  for (const concern of ['Suicidal thoughts','Rape or Sexual Assault','Sexual Abuse','Family Violence','Severe Bullying or Cyberbullying','Stalking or Persistent Harassment']) {
+    assert.ok(!values.includes(concern));
+    assert.equal(counselingUrgencyForConcern(concern), 'Urgent');
+  }
   assert.match(urgency, /#dc2626/);
-  assert.match(urgency, /level:\s*"Standard"/);
   assert.match(urgency, /#16a34a/);
 });
 
@@ -53,12 +49,9 @@ test('counseling requests remain non-declinable', () => {
   assert.doesNotMatch(app, />\s*Decline\s*</i);
 });
 
-test('14-day assessment cooldown is enforced in client and server code', () => {
-  assert.match(assessment, /14 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(assessmentCase, /14 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(security, /14 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(server, /14 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(app, /14-day cooldown/);
+test('one-month assessment cooldown is shared by client and server', () => {
+  for (const source of [assessment, assessmentCase, security, server, app]) assert.match(source, /assessmentCooldown\.mjs/);
+  assert.match(app, /one-month cooldown/);
   assert.match(app, /Next eligible assessment/);
 });
 

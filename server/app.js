@@ -1,3 +1,4 @@
+import { assessmentNextEligibleMillis } from "../src/utils/assessmentCooldown.mjs";
 import { queueApprovalEmail } from './accountApprovalEmailV56.mjs';
 import { replaceDemoCounselorV55 } from './demoCounselorReplacementV55.mjs';
 import { captureWalkInSessionDocumentation } from './walkInSessionDocumentationV55.mjs';
@@ -162,9 +163,7 @@ function assessmentCooldownActive(lock) {
   if (!lock || lock.earlyReassessmentAllowed === true || lock.status === 'Eligible') return false;
   const status = String(lock.status || '').trim();
   if (!['Cooldown','Concluded','Completed'].includes(status)) return true;
-  const explicit = Date.parse(lock.nextEligibleAt || '');
-  const concluded = Date.parse(lock.concludedAt || lock.updatedAt || '');
-  const next = Number.isFinite(explicit) ? explicit : Number.isFinite(concluded) ? concluded + 14 * 24 * 60 * 60 * 1000 : NaN;
+  const next = assessmentNextEligibleMillis(lock);
   return !Number.isFinite(next) || Date.now() < next;
 }
 
@@ -828,7 +827,7 @@ app.post('/api/docs/commit',requireSession,async(req,res,next)=>{
           const currentLock=afterMap.get(lockKey);
           const lockWrite=operations.some(other=>other.collection==='assessmentLocks' && other.id===req.user.id);
           requireAccess(lockWrite && currentLock?.status==='Active' && currentLock?.latestAssessmentId===op.id,'Assessment submissions must update the assessment availability lock atomically.');
-          requireAccess(!assessmentCooldownActive(previousLock),'A new psychological assessment is not available until the 14-day cooldown ends.');
+          requireAccess(!assessmentCooldownActive(previousLock),'A new psychological assessment is not available until the one-month cooldown ends.');
         }
         if (op.collection==='consultations' && req.user.role==='student' && (action==='create' || action==='update')) {
           const counselorAccount=await getAccountById(conn,String(after.assignedCounselorId || ''));

@@ -1,26 +1,27 @@
 export const COUNSELING_CONCERNS = [
-  { value: "Academic or teacher-related concern", urgency: "Standard", roleConflictRelevant: true },
+  { value: "Academic concern", urgency: "Standard", roleConflictRelevant: true },
+  { value: "Teacher/school concern", urgency: "Standard", roleConflictRelevant: true },
+  { value: "Peer/friends concern", urgency: "Standard" },
   { value: "Anxiety or stress", urgency: "Standard" },
   { value: "Family concern", urgency: "Standard" },
   { value: "Workplace concern", urgency: "Standard" },
   { value: "Financial concern", urgency: "Standard" },
   { value: "Immediate personal safety concern", urgency: "Urgent" },
-  { value: "Suicidal thoughts", urgency: "Urgent" },
+  { value: "Self harm thoughts/behavior", urgency: "Urgent" },
   { value: "Bullying", urgency: "Urgent" },
   { value: "Cyberbullying", urgency: "Urgent" },
   { value: "Physical Abuse", urgency: "Urgent" },
-  { value: "Sexual Abuse", urgency: "Urgent" },
-  { value: "Rape or Sexual Assault", urgency: "Urgent" },
-  { value: "Family Violence", urgency: "Urgent" },
+  { value: "Sexual assault", urgency: "Urgent" },
   { value: "Sexual Harassment", urgency: "Urgent" },
   { value: "Threats", urgency: "Urgent" },
-  { value: "Severe Bullying or Cyberbullying", urgency: "Urgent" },
-  { value: "Stalking or Persistent Harassment", urgency: "Urgent" },
   { value: "Other", urgency: "Standard" },
 ];
 
 const URGENT_VALUES = new Set(
-  COUNSELING_CONCERNS.filter(item => item.urgency === "Urgent").map(item => item.value)
+  [...COUNSELING_CONCERNS.filter(item => item.urgency === "Urgent").map(item => item.value),
+    // Historical requests keep their original safety priority. These are not selectable.
+    "Suicidal thoughts", "Rape or Sexual Assault", "Sexual Abuse", "Family Violence",
+    "Severe Bullying or Cyberbullying", "Stalking or Persistent Harassment"]
 );
 
 export const COUNSELING_URGENCY_LEGEND = [
@@ -49,10 +50,15 @@ export function counselingUrgencyRank(levelOrConcern) {
 }
 
 export function isRoleConflictRelevantConcern(value) {
-  return String(value || "").trim() === "Academic or teacher-related concern";
+  return ["Academic concern", "Teacher/school concern", "Academic or teacher-related concern"].includes(String(value || "").trim());
 }
 
 export function concernOptionLabel(value) {
   const urgency = counselingUrgencyForConcern(value);
   return urgency === "Urgent" ? `${value} — Urgent` : value;
+}
+
+// Presentation only; database values, sorting, CSS and notification rules stay unchanged.
+export function counselingUrgencyLabel(level) {
+  return level === "Urgent" ? "For urgent counseling" : "For counseling";
 }

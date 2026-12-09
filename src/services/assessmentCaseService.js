@@ -1,8 +1,8 @@
+import { addAssessmentMonth } from "../utils/assessmentCooldown.mjs";
 import { deleteDoc, doc, getDoc, runTransaction, serverTimestamp, updateDoc } from "./mysqlData";
 import { db } from "./mysqlData";
 import { requireRole, dispatchMindTrackEvent } from "./firebaseData";
 
-const ASSESSMENT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
 async function assessmentRef(id) {
   if (!id) throw new Error("Assessment ID is missing.");
@@ -23,10 +23,10 @@ export async function updateAssessmentCase({ assessmentId, status, remarks = "" 
   ];
   if (!finalStatuses.includes(cleanStatus)) throw new Error("Choose a valid final assessment status.");
 
-  // Finalizing the case and starting the 14-day reassessment cooldown MUST be atomic.
+  // Finalizing the case and starting the one-month reassessment cooldown MUST be atomic.
   // Never swallow lock errors: doing so can leave assessment eligibility inconsistent.
   const concludedAt = new Date();
-  const nextEligibleAt = new Date(concludedAt.getTime() + ASSESSMENT_COOLDOWN_MS);
+  const nextEligibleAt = new Date(addAssessmentMonth(concludedAt));
 
   await runTransaction(db, async tx => {
     const current = await tx.get(ref);

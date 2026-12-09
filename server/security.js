@@ -1,3 +1,5 @@
+import { counselingUrgencyForConcern as counselingUrgency, counselingUrgencyRank as rankForConcern, isRoleConflictRelevantConcern as academicCounselingConcern } from "../src/config/counselingUrgency.js";
+import { assessmentNextEligibleMillis } from "../src/utils/assessmentCooldown.mjs";
 import { isTerminatedWalkIn, WALK_IN_NOTE_FIELDS } from '../src/utils/walkInSessionsV57.mjs';
 import { validateInventoryTransition } from '../src/utils/inventoryStatus.mjs';
 import { isCollegeCounselorStudent } from '../src/utils/collegeCounselorStudentAccess.mjs';
@@ -22,21 +24,12 @@ const keysOnly = (old, next, allowed) => [...new Set([...Object.keys(old || {}),
   JSON.stringify(old?.[key]) === JSON.stringify(next?.[key]) || allowed.includes(key));
 const hasChanged = (old, next, field) => JSON.stringify(old?.[field]) !== JSON.stringify(next?.[field]);
 const same = (a,b) => String(a || '') === String(b || '');
-const urgentCounselingConcerns = new Set([
-  'Immediate personal safety concern','Physical Abuse','Sexual Abuse','Rape or Sexual Assault',
-  'Family Violence','Sexual Harassment','Threats','Severe Bullying or Cyberbullying',
-  'Stalking or Persistent Harassment','Suicidal thoughts','Bullying','Cyberbullying',
-]);
-const counselingUrgency = concern => urgentCounselingConcerns.has(String(concern || '').trim()) ? 'Urgent' : 'Standard';
-const counselingUrgencyRank = concern => counselingUrgency(concern) === 'Urgent' ? 2 : 1;
-const academicCounselingConcern = concern => String(concern || '').trim() === 'Academic or teacher-related concern';
+const counselingUrgencyRank = concern => rankForConcern(counselingUrgency(concern));
 const cooldownEligible = lock => {
   if (!lock || lock.earlyReassessmentAllowed === true || lock.status === 'Eligible') return true;
   const status = String(lock.status || '').trim();
   if (!['Cooldown','Concluded','Completed'].includes(status)) return false;
-  const explicit = Date.parse(lock.nextEligibleAt || '');
-  const concluded = Date.parse(lock.concludedAt || lock.updatedAt || '');
-  const next = Number.isFinite(explicit) ? explicit : Number.isFinite(concluded) ? concluded + 14 * 24 * 60 * 60 * 1000 : NaN;
+  const next = assessmentNextEligibleMillis(lock);
   return Number.isFinite(next) && Date.now() >= next;
 };
 

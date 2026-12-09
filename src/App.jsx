@@ -1,3 +1,5 @@
+import { assessmentNextEligibleMillis } from "./utils/assessmentCooldown.mjs";
+import { preferredCounselorLabel } from "./utils/preferredCounselorLabel.mjs";
 import { isCollegeCounselorStudent, isRegisteredAssignedOrFormerStudent } from "./utils/collegeCounselorStudentAccess.mjs";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -15,6 +17,7 @@ import {
   COUNSELING_URGENCY_LEGEND,
   counselingUrgencyForConcern,
   counselingUrgencyRank,
+  counselingUrgencyLabel,
   isRoleConflictRelevantConcern
 } from "./config/counselingUrgency";
 import { Protected, RoleProtected } from "./components/RouteGuards";
@@ -1075,15 +1078,8 @@ function Assessment() {
 
   const cooldownNextEligibleAt = (() => {
     if (!assessmentLock) return null;
-    const explicit = assessmentLock.nextEligibleAt
-      ? new Date(assessmentLock.nextEligibleAt)
-      : null;
-    if (explicit && !Number.isNaN(explicit.getTime())) return explicit;
-    const concluded = assessmentLock.concludedAt || assessmentLock.updatedAt;
-    if (!concluded) return null;
-    const concludedDate = new Date(concluded);
-    if (Number.isNaN(concludedDate.getTime())) return null;
-    return new Date(concludedDate.getTime() + 14 * 24 * 60 * 60 * 1000);
+    const next = assessmentNextEligibleMillis(assessmentLock);
+    return Number.isFinite(next) ? new Date(next) : null;
   })();
 
 
@@ -1131,7 +1127,7 @@ function Assessment() {
     !assessmentLock;
 
 
-  // An unfinished assessment or the 14-day post-assessment cooldown blocks a new one.
+  // An unfinished assessment or the one-month post-assessment cooldown blocks a new one.
   const assessmentBlocked =
     Boolean(
       assessmentLockMissing ||
@@ -1856,7 +1852,7 @@ function Assessment() {
 
     const blockedStatus =
       assessmentCooldownActive
-        ? "14-day cooldown"
+        ? "one-month cooldown"
         : activeAssessment
           ? (assessmentLock?.status || "Active assessment")
           : "Eligibility unavailable";
@@ -1912,7 +1908,7 @@ function Assessment() {
             <div className="notice assessment-cooldown-notice">
               <strong>Assessment cooldown is active.</strong>
               <p>
-                To reduce repeated or scripted submissions, MindTrack allows a new psychological assessment 14 days after the previous assessment is concluded.
+                To reduce repeated or scripted submissions, MindTrack allows a new psychological assessment one calendar month after the previous assessment is concluded.
               </p>
               {cooldownNextEligibleAt && (
                 <p>
@@ -5113,8 +5109,7 @@ function Consultations() {
                 const counselorId = counselor.counselorId || counselor.id;
                 return (
                   <option key={counselorId} value={counselorId}>
-                    {counselor.name || counselor.counselorName || "Guidance Counselor"}
-                    {counselor.department ? ` — ${counselor.department}` : ""}
+                    {preferredCounselorLabel(counselor)}
                   </option>
                 );
               })}
@@ -5449,8 +5444,7 @@ function Consultations() {
                                   const counselorId = counselor.counselorId || counselor.id;
                                   return (
                                     <option key={counselorId} value={counselorId}>
-                                      {counselor.name || counselor.counselorName || "Guidance Counselor"}
-                                      {counselor.department ? ` — ${counselor.department}` : ""}
+                                      {preferredCounselorLabel(counselor)}
                                     </option>
                                   );
                                 })}
@@ -5558,6 +5552,9 @@ function Consultations() {
                                   Select concern
                                 </option>
 
+                                {editForm.category && !COUNSELING_CONCERNS.some(item => item.value === editForm.category) && (
+                                  <option value={editForm.category}>{editForm.category} (existing concern)</option>
+                                )}
                                 {COUNSELING_CONCERNS.map(item => (
                                   <option key={item.value} value={item.value}>
                                     {item.value}
@@ -10962,7 +10959,7 @@ function UserMonitoringContent({
 
 
                     <h2>
-                      Based on your latest counselor-reviewed assessment
+                      Summary test result
                     </h2>
 
 
@@ -15774,8 +15771,8 @@ function CounselingRequestsManagement() {
               onChange={event => setUrgencyFilter(event.target.value)}
             >
               <option value="all">All urgency levels</option>
-              <option value="Urgent">Urgent</option>
-              <option value="Standard">Standard</option>
+              <option value="Urgent">For urgent counseling</option>
+              <option value="Standard">For counseling</option>
             </select>
           </label>
 
@@ -15785,7 +15782,7 @@ function CounselingRequestsManagement() {
           {COUNSELING_URGENCY_LEGEND.map(item => (
             <div key={item.level} className="counseling-urgency-legend-item">
               <span className={`counseling-urgency-dot ${item.level.toLowerCase()}`} aria-hidden="true" />
-              <strong>{item.level}</strong>
+              <strong>{counselingUrgencyLabel(item.level)}</strong>
               <span>{item.description}</span>
             </div>
           ))}
@@ -15832,7 +15829,7 @@ function CounselingRequestsManagement() {
                           }
                         </strong>
                         <span className={`counseling-urgency-badge ${(group.rows?.[0]?.urgencyLevel || counselingUrgencyForConcern(group.rows?.[0]?.category)).toLowerCase()}`}>
-                          {group.rows?.[0]?.urgencyLevel || counselingUrgencyForConcern(group.rows?.[0]?.category)}
+                          {counselingUrgencyLabel(group.rows?.[0]?.urgencyLevel || counselingUrgencyForConcern(group.rows?.[0]?.category))}
                         </span>
                       </div>
 
@@ -16264,7 +16261,7 @@ function CounselingRequestsManagement() {
                     <span>Counseling Urgency</span>
                     <strong>
                       <span className={`counseling-urgency-badge ${(selected.urgencyLevel || counselingUrgencyForConcern(selected.category)).toLowerCase()}`}>
-                        {selected.urgencyLevel || counselingUrgencyForConcern(selected.category)}
+                        {counselingUrgencyLabel(selected.urgencyLevel || counselingUrgencyForConcern(selected.category))}
                       </span>
                     </strong>
                   </div>

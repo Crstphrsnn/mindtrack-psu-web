@@ -1,27 +1,13 @@
+import { assessmentNextEligibleMillis } from "../utils/assessmentCooldown.mjs";
 import { collection, doc, runTransaction, serverTimestamp } from "./mysqlData";
 import { db } from "./mysqlData";
 import { currentUid, requireCurrentProfile, dispatchMindTrackEvent } from "./firebaseData";
 
-const ASSESSMENT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
-
-function toMillis(value) {
-  if (!value) return 0;
-  const time = new Date(value).getTime();
-  return Number.isFinite(time) ? time : 0;
-}
-
-function nextEligibleMillis(lock) {
-  const explicit = toMillis(lock?.nextEligibleAt);
-  if (explicit) return explicit;
-  const concluded = toMillis(lock?.concludedAt || lock?.updatedAt);
-  return concluded ? concluded + ASSESSMENT_COOLDOWN_MS : 0;
-}
-
 function cooldownStillActive(lock) {
   if (!lock || lock.earlyReassessmentAllowed === true || lock.status === "Eligible") return false;
   if (!["Cooldown", "Concluded", "Completed"].includes(String(lock.status || ""))) return false;
-  const eligibleAt = nextEligibleMillis(lock);
-  return !eligibleAt || Date.now() < eligibleAt;
+  const eligibleAt = assessmentNextEligibleMillis(lock);
+  return !Number.isFinite(eligibleAt) || Date.now() < eligibleAt;
 }
 
 export async function submitAssessment(payload) {
@@ -42,11 +28,11 @@ export async function submitAssessment(payload) {
     const lock = lockSnap.exists() ? lockSnap.data() : null;
     if (!lock) throw new Error("Assessment eligibility has not been initialized. Contact the Super Admin.");
     if (cooldownStillActive(lock)) {
-      const eligibleAt = nextEligibleMillis(lock);
-      const formatted = eligibleAt
+      const eligibleAt = assessmentNextEligibleMillis(lock);
+      const formatted = Number.isFinite(eligibleAt)
         ? new Date(eligibleAt).toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })
-        : "after the 14-day cooldown";
-      throw new Error(`A new psychological assessment is available ${formatted}. MindTrack applies a 14-day cooldown after a completed assessment.`);
+        : "after the one-month cooldown";
+      throw new Error(`A new psychological assessment is available ${formatted}. MindTrack applies a one-month cooldown after a completed assessment.`);
     }
     if (!["Eligible", "Concluded", "Completed", "Cooldown"].includes(lock.status)) {
       throw new Error("You already have an active psychological assessment.");
