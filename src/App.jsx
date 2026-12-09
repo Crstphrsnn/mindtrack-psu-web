@@ -753,7 +753,7 @@ function Dashboard() {
 
               <div className="home-monitoring-empty">
                 Your assessment results are temporarily unavailable. You can
-                still open the Results Monitoring page from the menu.
+                still open the Monitoring Results page from the menu.
               </div>
 
             )
@@ -903,7 +903,7 @@ function Dashboard() {
                         )
                     }
                   >
-                    View Results Monitoring
+                    View Monitoring Results
                   </button>
 
                 </div>
@@ -943,7 +943,7 @@ function Dashboard() {
                     {
                       pendingMonitoringCount >
                         0
-                        ? "Open Results Monitoring"
+                        ? "Open Monitoring Results"
                         : "Take an assessment"
                     }
                   </button>
@@ -1034,7 +1034,7 @@ function Dashboard() {
 
 function Assessment() {
 
-  // Required by the Open Results Monitoring button after assessment submission.
+  // Required by the Open Monitoring Results button after assessment submission.
   const navigate = useNavigate();
 
   const { user } =
@@ -1775,9 +1775,9 @@ function Assessment() {
           <ol>
             <li>Your answers have been submitted for your assigned Guidance Counselor to review.</li>
             <li>Results may show "Awaiting counselor review" until that review is completed. Detailed scores remain counselor-only.</li>
-            <li>Once reviewed, open Results to see your reviewed severity and any counselor recommendation. A severity trend needs at least two reviewed assessments.</li>
+            <li>Once reviewed, open Monitoring Results to see your reviewed severity and any counselor recommendation. A severity trend needs at least two reviewed assessments.</li>
           </ol>
-          <button type="button" className="secondary-button" onClick={() => navigate("/results")}>Open Results Monitoring</button>
+          <button type="button" className="secondary-button" onClick={() => navigate("/results")}>Open Monitoring Results</button>
         </section>
 
         <section className="mt36-assessment-reminder" aria-labelledby="mt36-assessment-reminder-title">
@@ -10051,7 +10051,7 @@ function UserNotificationsContent({ user }) {
       row.sourceId
     ) {
 
-      // Counselors review assigned assessments in Cases, not the student Results Monitoring page.
+      // Counselors review assigned assessments in Cases, not the student Monitoring Results page.
       if (user.role === "counselor") {
         navigate(`/cases?case=${encodeURIComponent(row.sourceId)}`);
         return;
@@ -10679,8 +10679,8 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Psychological Assessment Results Monitoring"
-          subtitle="Your Results Monitoring page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
+          title="Monitoring Results"
+          subtitle="Your Monitoring Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
@@ -10705,8 +10705,8 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Psychological Assessment Results Monitoring"
-          subtitle="Your Results Monitoring page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
+          title="Monitoring Results"
+          subtitle="Your Monitoring Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
@@ -10724,8 +10724,8 @@ function UserMonitoringContent({
     <>
 
       <PageTitle
-        title="Psychological Assessment Results Monitoring"
-        subtitle="Your Results Monitoring page shows counselor-reviewed status, severity, date taken, and the screening tools used. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores remain counselor-only."
+        title="Monitoring Results"
+        subtitle="Your Monitoring Results page shows counselor-reviewed status, severity, date taken, and the screening tools used. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores remain counselor-only."
       />
 
 
