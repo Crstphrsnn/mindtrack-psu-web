@@ -1,3 +1,68 @@
+/* V68: stack reviewed history metadata, screening grid and severity badge.
+   First layer overrides older important layout rules without changing scores. */
+@layer mindtrack-monitoring-history-v68 {
+  @media screen {
+    .monitoring-history-panel .monitoring-history-list,
+    .monitoring-history-panel .monitoring-history-item {
+      box-sizing: border-box;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      align-items: start !important;
+      gap: 12px !important;
+    }
+    .monitoring-history-panel .monitoring-history-item > div:first-child {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 8px 12px !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .monitoring-history-panel .monitoring-history-item > div:first-child > *,
+    .monitoring-history-panel .monitoring-history-item > .priority {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+    }
+    .monitoring-history-panel .monitoring-history-item > .monitoring-status-grid {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+      box-sizing: border-box;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+    }
+    .monitoring-history-panel .monitoring-status-grid > .monitoring-status-item {
+      box-sizing: border-box;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      padding: 12px !important;
+      min-height: 76px;
+      height: auto !important;
+      overflow-wrap: anywhere;
+    }
+    .monitoring-history-panel .monitoring-status-item > :is(span, strong) {
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+    }
+    .monitoring-history-panel .monitoring-history-item > .priority {
+      justify-self: start !important;
+      text-align: left;
+    }
+  }
+}
+
 /* V62: dark-only counselor contrast. First layer wins legacy !important rules. */
 @layer mindtrack-counselor-dark-v62 {
   @media screen {
