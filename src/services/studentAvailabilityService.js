@@ -1,3 +1,4 @@
+import { api } from "./api";
 import { doc, getDoc, serverTimestamp, setDoc } from "./mysqlData";
 import { db } from "./mysqlData";
 import { currentUid, requireCurrentProfile } from "./firebaseData";
@@ -15,6 +16,13 @@ export async function getStudentVacantSlots(studentId) {
   }
   const snap = await getDoc(doc(db, "studentVacantSlots", studentId));
   return normalizeVacantSlots(snap.exists() ? (snap.data().slots || []) : []);
+}
+
+// Use a consultation ID, not a student profile ID, for counselor scheduling.
+export async function getCounselingStudentVacantSlots(consultationId) {
+  if (!consultationId) throw new Error("Select a counseling request first.");
+  const result = await api(`/counseling/${encodeURIComponent(consultationId)}/student-availability`);
+  return normalizeVacantSlots(result.slots);
 }
 
 export async function saveMyStudentVacantSlots(slots) {

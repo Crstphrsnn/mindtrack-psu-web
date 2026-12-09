@@ -55,8 +55,10 @@ test('one-month assessment cooldown is shared by client and server', () => {
   assert.match(app, /Next eligible assessment/);
 });
 
-test('student assessment module is labelled Results and shows date and tools', () => {
-  assert.match(layout, /\["\/results",\s*"Results"/);
+test('student assessment module is labelled Results Monitoring and shows date and tools', () => {
+  assert.match(layout, /\["\/results",\s*"Results Monitoring"/);
+  assert.equal((app.match(/title="Psychological Assessment Results Monitoring"/g) || []).length, 3);
+  assert.match(app, /Your Results Monitoring page/);
   assert.match(app, /path="\/results"/);
   assert.match(app, /path="\/monitoring"[\s\S]*Navigate to="\/results"/);
   assert.match(app, /Date Taken/);

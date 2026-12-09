@@ -83,7 +83,7 @@ import { manilaDateKey, nextDateKey, isConfirmedScheduleStatus, scheduleDayBucke
 import StudentVacantTime from "./components/StudentVacantTime";
 import { bookFollowupSession, listCaseSessions } from "./services/followupSessionService";
 import { getSessionPrivateNotes, saveSessionPrivateNotes, saveSessionRemarks, updateFollowupSession, bookFollowupFromSession } from "./services/sessionService";
-import { getStudentVacantSlots } from "./services/studentAvailabilityService";
+import { getCounselingStudentVacantSlots } from "./services/studentAvailabilityService";
 import { isStudentVacantAt } from "./utils/studentAvailability.mjs";
 import { useReportsAnalytics } from "./hooks/useReportsAnalyticsV18";
 
@@ -753,7 +753,7 @@ function Dashboard() {
 
               <div className="home-monitoring-empty">
                 Your assessment results are temporarily unavailable. You can
-                still open the Results page from the menu.
+                still open the Results Monitoring page from the menu.
               </div>
 
             )
@@ -903,7 +903,7 @@ function Dashboard() {
                         )
                     }
                   >
-                    View full results
+                    View Results Monitoring
                   </button>
 
                 </div>
@@ -943,7 +943,7 @@ function Dashboard() {
                     {
                       pendingMonitoringCount >
                         0
-                        ? "Open Results"
+                        ? "Open Results Monitoring"
                         : "Take an assessment"
                     }
                   </button>
@@ -1034,7 +1034,7 @@ function Dashboard() {
 
 function Assessment() {
 
-  // Required by the Open Results button after assessment submission.
+  // Required by the Open Results Monitoring button after assessment submission.
   const navigate = useNavigate();
 
   const { user } =
@@ -1777,7 +1777,7 @@ function Assessment() {
             <li>Results may show "Awaiting counselor review" until that review is completed. Detailed scores remain counselor-only.</li>
             <li>Once reviewed, open Results to see your reviewed severity and any counselor recommendation. A severity trend needs at least two reviewed assessments.</li>
           </ol>
-          <button type="button" className="secondary-button" onClick={() => navigate("/results")}>Open Results</button>
+          <button type="button" className="secondary-button" onClick={() => navigate("/results")}>Open Results Monitoring</button>
         </section>
 
         <section className="mt36-assessment-reminder" aria-labelledby="mt36-assessment-reminder-title">
@@ -10051,7 +10051,7 @@ function UserNotificationsContent({ user }) {
       row.sourceId
     ) {
 
-      // Counselors review assigned assessments in Cases, not the student Results page.
+      // Counselors review assigned assessments in Cases, not the student Results Monitoring page.
       if (user.role === "counselor") {
         navigate(`/cases?case=${encodeURIComponent(row.sourceId)}`);
         return;
@@ -10679,8 +10679,8 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Psychological Assessment Results"
-          subtitle="Your Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
+          title="Psychological Assessment Results Monitoring"
+          subtitle="Your Results Monitoring page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
@@ -10705,8 +10705,8 @@ function UserMonitoringContent({
       <>
 
         <PageTitle
-          title="Psychological Assessment Results"
-          subtitle="Your Results page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
+          title="Psychological Assessment Results Monitoring"
+          subtitle="Your Results Monitoring page shows counselor-reviewed assessment status and severity. Detailed scores remain private to authorized Guidance Counselors."
         />
 
 
@@ -10724,8 +10724,8 @@ function UserMonitoringContent({
     <>
 
       <PageTitle
-        title="Psychological Assessment Results"
-        subtitle="Your Results page shows counselor-reviewed status, severity, date taken, and the screening tools used. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores remain counselor-only."
+        title="Psychological Assessment Results Monitoring"
+        subtitle="Your Results Monitoring page shows counselor-reviewed status, severity, date taken, and the screening tools used. Detailed WHO-5, PHQ-9, GAD-7, and DASS-21 scores remain counselor-only."
       />
 
 
@@ -14713,15 +14713,15 @@ function CounselingRequestsManagement() {
   }, [activeFollowupSessionId, caseSessionsRefresh]);
   useEffect(() => {
     let active = true;
-    setFollowupVacantSlots([]); setFollowupVacantError("");
-    if (!activeFollowupSessionId || !["Rescheduled", "Follow-up Counseling"].includes(followupStatus) || !selected?.ownerId) return () => { active=false; };
+    setFollowupVacantSlots([]); setFollowupVacantError(""); setFollowupVacantLoading(false);
+    if (!activeFollowupSessionId || !["Rescheduled", "Follow-up Counseling"].includes(followupStatus) || !selected?.id || !selected?.ownerId) return () => { active=false; };
     setFollowupVacantLoading(true);
-    getStudentVacantSlots(selected.ownerId)
+    getCounselingStudentVacantSlots(selected.id)
       .then(slots => { if (active) setFollowupVacantSlots(slots); })
       .catch(err => { if (active) setFollowupVacantError(err?.message || "Cannot load vacant hours"); })
       .finally(() => { if (active) setFollowupVacantLoading(false); });
     return () => { active=false; };
-  }, [activeFollowupSessionId, followupStatus, selected?.ownerId]);
+  }, [activeFollowupSessionId, followupStatus, selected?.id, selected?.ownerId]);
   const [followupNotesDirty, setFollowupNotesDirty] = useState(false);
   const [followupNotesError, setFollowupNotesError] = useState("");
   const [followupNotesMessage, setFollowupNotesMessage] = useState("");
@@ -14796,6 +14796,12 @@ function CounselingRequestsManagement() {
           if (followupVacantLoading || followupVacantError) throw new Error("Student availability could not be verified.");
           if (followupVacantSlots.length && !isStudentVacantAt(followupVacantSlots, followupDate, followupTime))
             throw new Error("Choose a time within the student's saved vacant hours.");
+          if (!COUNSELING_TIME_SLOTS.includes(followupTime) || isPastCounselingDate(followupDate) ||
+              isWeekendCounselingDate(followupDate) || counselingHolidayName(followupDate))
+            throw new Error("Choose a future available weekday and valid counseling time.");
+          const latestVacant = await getCounselingStudentVacantSlots(selected.id);
+          if (latestVacant.length && !isStudentVacantAt(latestVacant, followupDate, followupTime))
+            throw new Error("The student's vacant hours changed. Please select another time.");
         }
         if (followupStatus === "Follow-up Counseling") {
           const currentSession = caseSessions.find(s => s.id === activeFollowupSessionId);
@@ -14808,9 +14814,6 @@ function CounselingRequestsManagement() {
             throw new Error("Choose a valid time within the student's saved vacant hours.");
           if (isPastCounselingDate(followupDate) || isWeekendCounselingDate(followupDate) || counselingHolidayName(followupDate))
             throw new Error("Choose a future available weekday that is not a holiday.");
-          const latestVacant = await getStudentVacantSlots(selected.ownerId);
-          if (latestVacant.length && !isStudentVacantAt(latestVacant, followupDate, followupTime))
-            throw new Error("The student's vacant hours changed. Please select another time.");
           const match = followupTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
           if (!match) throw new Error("Invalid counseling time.");
           const hour24 = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
@@ -14868,20 +14871,21 @@ function CounselingRequestsManagement() {
 
   useEffect(() => {
     let active = true;
-    if (!selected?.ownerId || !["Rescheduled", "Follow-up Counseling"].includes(statusDraft)) {
+    if (!selected?.id || !selected?.ownerId || !["Rescheduled", "Follow-up Counseling"].includes(statusDraft)) {
       setStudentVacantSlots([]);
       setStudentVacantError("");
       setStudentVacantLoading(false);
       return () => { active = false; };
     }
+    setStudentVacantSlots([]);
     setStudentVacantLoading(true);
     setStudentVacantError("");
-    getStudentVacantSlots(selected.ownerId)
+    getCounselingStudentVacantSlots(selected.id)
       .then(slots => { if (active) setStudentVacantSlots(slots); })
       .catch(err => { if (active) setStudentVacantError(err?.message || "Unable to read student vacant time."); })
       .finally(() => { if (active) setStudentVacantLoading(false); });
     return () => { active = false; };
-  }, [selected?.ownerId, statusDraft]);
+  }, [selected?.id, selected?.ownerId, statusDraft]);
 
   useEffect(() => {
     setRescheduleDate("");
@@ -15449,7 +15453,7 @@ function CounselingRequestsManagement() {
       // after the counselor opened this request. This is still advisory:
       // the final appointment must be confirmed directly with the student.
       try {
-        const latestVacantSlots = await getStudentVacantSlots(selected.ownerId);
+        const latestVacantSlots = await getCounselingStudentVacantSlots(selected.id);
         if (latestVacantSlots.length > 0 && !isStudentVacantAt(latestVacantSlots, rescheduleDate, rescheduleTime)) {
           alert("The student updated their vacant hours. Choose a matching reschedule time.");
           return;

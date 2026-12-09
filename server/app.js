@@ -32,6 +32,7 @@ import { persistStatusNotifications } from './statusNotifications.js';
 // MINDTRACK_STATUS_NOTIFICATIONS_V1
 import { permitted, requireAccess, approved, admin, COLLECTIONS } from './security.js';
 import { buildReportAnalyticsV18 } from './reportAnalyticsV18.mjs';
+import { readCaseStudentAvailability } from './caseStudentAvailability.mjs';
 
 const app = express();
 app.disable('x-powered-by');
@@ -529,6 +530,18 @@ app.get('/api/docs/get',async(req,res,next)=>{
     else if (!req.user && collection !== 'counselorDirectory') throw httpError(401,'auth/session-expired','Sign in to continue.');
     res.json(found ? { ...found, data: presentDocumentForUser(req.user, collection, found.data) } : { id, data:null, version:null });
   } catch(err) { next(err); }
+});
+// Return only weekly vacant slots for the counselor's currently assigned case.
+// The ordinary student profile and availability document permissions stay intact.
+app.get('/api/counseling/:id/student-availability', requireSession, async (req,res,next) => {
+  try {
+    const id = req.params.id;
+    checkCollection('consultations', id);
+    const slots = await transaction(conn => readCaseStudentAvailability({
+      user: req.user, consultationId: id, lookup: (collection, key) => row(conn, collection, key)
+    }));
+    res.set('Cache-Control', 'no-store').json({ slots });
+  } catch (err) { next(err); }
 });
 // MINDTRACK_REPORTS_ANALYTICS_V18: authenticated server-side aggregate reports.
 // No individual case records, answers, free-text notes, or PII are returned.
