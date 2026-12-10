@@ -155,7 +155,16 @@ export async function permitted({ conn, user, collection, id, action, before, af
       return action === 'delete' && student(user) && before.ownerId === user.id && before.state === 'held' && c.ownerId === user.id;
     }
     case 'counselingActiveLocks': {
-      if (action === 'read') return self(user,id) || isAdmin || await assignedToMe(id);
+      if (action === 'read') {
+        if (self(user,id) || isAdmin || await assignedToMe(id)) return true;
+        // A student's preferred counselor can differ from their profile assignment.
+        // Follow-up booking and termination must read this lock before the atomic
+        // transaction. Grant access only to the counselor of the linked case,
+        // using the stored lock and consultation (never a client-supplied owner).
+        if (!isCounselor || before?.ownerId !== id || !before?.consultationId) return false;
+        const linkedCase = await consultation(before.consultationId);
+        return linkedCase.ownerId === id && linkedCase.assignedCounselorId === user.id;
+      }
       if (isAdmin) return false;
       if (action === 'delete') return false;
       const c = await consultation(after.consultationId);
