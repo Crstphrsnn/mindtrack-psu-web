@@ -11,7 +11,7 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import EmailConfirmation from "./pages/auth/EmailConfirmation";
 import { COLLEGE_OPTIONS, collegePrograms, canonicalCollegeName } from "./config/collegeRoster";
-import { REFERRAL_NATURE_OPTIONS, normalizeReferralNature, validateReferralReason } from "./utils/referralFields.mjs";
+import { REFERRAL_NATURE_OPTIONS, normalizeReferralNature, validateReferralReason, isFinalReferralStatus } from "./utils/referralFields.mjs";
 import {
   COUNSELING_CONCERNS,
   COUNSELING_URGENCY_LEGEND,
@@ -6126,6 +6126,10 @@ function Referrals() {
       return "Contacted";
     }
 
+    if (isFinalReferralStatus(value)) {
+      return String(value).trim().toLowerCase() === "completed" ? "Completed" : "Did not show up";
+    }
+
     return referralStatusOptions.includes(
       value
     )
@@ -6542,7 +6546,9 @@ function Referrals() {
       );
 
 
-    const nextStatus =
+    // Ignore stale status drafts after a referral reaches a final status.
+    const statusLocked = isFinalReferralStatus(row.status);
+    const nextStatus = statusLocked ? row.status :
       normalizedReferralStatus(
         referralStatusDrafts[
           row.id
@@ -6562,7 +6568,7 @@ function Referrals() {
 
 
     if (
-      !referralStatusOptions.includes(
+      !statusLocked && !referralStatusOptions.includes(
         nextStatus
       )
     ) {
@@ -7172,6 +7178,8 @@ function Referrals() {
     null;
 
 
+  const selectedReferralStatusLocked = isFinalReferralStatus(selectedCounselorReferral?.status);
+
   if (isCounselor) {
 
     return (
@@ -7565,16 +7573,22 @@ function Referrals() {
                     <h3>Referral Review</h3>
                     {referralEditingId !== selectedCounselorReferral.id && (
                       <button type="button" className="secondary-button"
-                        onClick={() => setReferralEditingId(selectedCounselorReferral.id)}>Edit</button>
+                        onClick={() => setReferralEditingId(selectedCounselorReferral.id)}>{selectedReferralStatusLocked ? "Edit remarks" : "Edit"}</button>
                     )}
                   </div>
 
 
                   <label>
                     Referral status
+                    {selectedReferralStatusLocked && (
+                      <span className="optional-text referral-review-helper-text" role="status">
+                        Final status. This referral status can no longer be changed.
+                      </span>
+                    )}
 
                     <select
                       value={
+                        selectedReferralStatusLocked ? normalizedReferralStatus(selectedCounselorReferral.status) :
                         referralStatusDrafts[
                           selectedCounselorReferral.id
                         ] ??
@@ -7582,7 +7596,7 @@ function Referrals() {
                           selectedCounselorReferral.status
                         )
                       }
-                      disabled={referralEditingId !== selectedCounselorReferral.id || savingReferralId === selectedCounselorReferral.id}
+                      disabled={selectedReferralStatusLocked || referralEditingId !== selectedCounselorReferral.id || savingReferralId === selectedCounselorReferral.id}
                       onChange={
                         event =>
                           setReferralStatusDrafts(

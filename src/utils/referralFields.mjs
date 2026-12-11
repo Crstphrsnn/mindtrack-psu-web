@@ -25,3 +25,8 @@ export function referralSlipForDisplay(referral) {
   const reasonForReferral = text(slip?.reasonForReferral) || text(referral.reason);
   return slip ? {...slip, reasonForReferral, legacySlip:false} : {reasonForReferral, legacySlip:true};
 }
+
+// Final referral statuses cannot be reopened by a counselor.
+export function isFinalReferralStatus(status) {
+  return ['completed', 'did not show up'].includes(String(status ?? '').trim().toLowerCase().replace(/\s+/g, ' '));
+}

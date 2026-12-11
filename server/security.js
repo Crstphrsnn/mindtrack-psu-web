@@ -1,6 +1,7 @@
 import { counselingUrgencyForConcern as counselingUrgency, counselingUrgencyRank as rankForConcern, isRoleConflictRelevantConcern as academicCounselingConcern } from "../src/config/counselingUrgency.js";
 import { assessmentNextEligibleMillis } from "../src/utils/assessmentCooldown.mjs";
 import { isTerminatedWalkIn, WALK_IN_NOTE_FIELDS } from '../src/utils/walkInSessionsV57.mjs';
+import { isFinalReferralStatus } from '../src/utils/referralFields.mjs';
 import { validateInventoryTransition } from '../src/utils/inventoryStatus.mjs';
 import { isCollegeCounselorStudent } from '../src/utils/collegeCounselorStudentAccess.mjs';
 // Equivalent server-side policies for MindTrack's legacy Firestore collections.
@@ -215,7 +216,9 @@ export async function permitted({ conn, user, collection, id, action, before, af
       if (action === 'create') return staff(user) && after.ownerId === user.id;
       if (action === 'read') return owns(user,before) || isAdmin || isCounselor && before.assignedCounselorId === user.id;
       if (action === 'delete' || isAdmin) return false; // Referrals are read-only for Super Admin.
-      return isCounselor && before.assignedCounselorId === user.id && keysOnly(before,after,['status','remarks','counselorRemarks','actionTaken','updatedAt']);
+      return isCounselor && before.assignedCounselorId === user.id &&
+        (!isFinalReferralStatus(before.status) || !hasChanged(before,after,'status')) &&
+        keysOnly(before,after,['status','remarks','counselorRemarks','actionTaken','updatedAt']);
     case 'referralNotes':
       return !isAdmin && action !== 'delete' && isCounselor && (await lookup('referrals',id))?.data?.assignedCounselorId === user.id;
     case 'notifications':
